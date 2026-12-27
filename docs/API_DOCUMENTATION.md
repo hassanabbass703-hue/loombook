@@ -1,0 +1,84 @@
+# API
+
+JSON over HTTP, same origin. Sign-in sets an HttpOnly cookie. Changes need the `x-csrf-token` header from `/api/auth/session`, and may send `idempotency-key` so a retry is not saved twice. Errors: `{ "error": { "code", "message", "fields" } }`. Lists accept `q`, `page`, `pageSize` (max 100).
+
+Request fields for each change are the schemas in `server/controllers/operations.js`.
+
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/api/analytics` | reports.view |
+| GET | `/api/loom` | production.view |
+| GET | `/api/wage-slip` | wages.view |
+| GET | `/api/health` | public |
+| GET | `/api/auth/session` | public |
+| POST | `/api/auth/setup` | public |
+| POST | `/api/auth/login` | public |
+| POST | `/api/auth/logout` | session |
+| POST | `/api/auth/password` | session |
+| GET | `/api/dashboard` | dashboard.view |
+| GET | `/api/users` | users.view |
+| POST | `/api/users` | users.manage |
+| PATCH | `/api/users/:id` | users.manage |
+| GET | `/api/roles` | users.view |
+| PUT | `/api/roles/:id/permissions` | roles.manage |
+| GET | `/api/settings` | settings.view |
+| PATCH | `/api/settings` | settings.manage |
+| GET | `/api/audit` | audit.view |
+| POST | `/api/parties` | parties.manage |
+| POST | `/api/parties/:id/active` | parties.manage |
+| POST | `/api/lots` | inventory.manage |
+| POST | `/api/moves` | inventory.manage |
+| POST | `/api/adjustments` | inventory.adjust |
+| POST | `/api/jobs` | jobs.manage |
+| POST | `/api/jobs/:id/status` | jobs.approve |
+| POST | `/api/jobs/:id/settle` | jobs.approve |
+| POST | `/api/looms` | looms.manage |
+| POST | `/api/looms/:id/status` | looms.manage |
+| POST | `/api/workers` | workers.manage |
+| POST | `/api/production` | production.record |
+| POST | `/api/production/:id/cancel` | production.correct |
+| POST | `/api/inspections` | quality.record |
+| POST | `/api/deliveries` | sales.manage |
+| POST | `/api/deliveries/:id/invoice` | accounting.post |
+| POST | `/api/payments` | accounting.post |
+| POST | `/api/payments/:id/reverse` | accounting.post |
+| POST | `/api/expenses` | accounting.post |
+| POST | `/api/rates` | wages.manage |
+| POST | `/api/rates/:id/approve` | wages.rates_approve |
+| POST | `/api/wages` | wages.manage |
+| POST | `/api/wages/:id/approve` | wages.approve |
+| POST | `/api/wages/:id/cancel` | wages.approve |
+| POST | `/api/wages/:id/pay` | accounting.post |
+| POST | `/api/rules` | settings.manage |
+| POST | `/api/import` | data.import |
+| GET | `/api/overview` | dashboard.view |
+| GET | `/api/options` | session |
+| GET | `/api/insights` | dashboard.view |
+| GET | `/api/report` | reports.view |
+| GET | `/api/statements` | accounting.view |
+| GET | `/api/search` | session |
+| GET | `/api/list/parties` | parties.view |
+| GET | `/api/list/lots` | inventory.view |
+| GET | `/api/list/moves` | inventory.view |
+| GET | `/api/list/jobs` | jobs.view |
+| GET | `/api/list/looms` | looms.view |
+| GET | `/api/list/loomEvents` | looms.view |
+| GET | `/api/list/workers` | workers.view |
+| GET | `/api/list/production` | production.view |
+| GET | `/api/list/inspections` | jobs.view |
+| GET | `/api/list/deliveries` | jobs.view |
+| GET | `/api/list/rates` | wages.view |
+| GET | `/api/list/wages` | wages.view |
+| GET | `/api/list/recons` | reports.view |
+| GET | `/api/list/journals` | accounting.view |
+| POST | `/api/orders` | inventory.manage |
+| POST | `/api/orders/:id/receive` | inventory.manage |
+| POST | `/api/orders/:id/close` | inventory.manage |
+| POST | `/api/attendance` | workers.manage |
+| GET | `/api/attendance?date=` | workers.view |
+| POST | `/api/maintenance` | looms.manage |
+| POST | `/api/maintenance/:id/done` | looms.manage |
+| POST | `/api/theme` | settings.manage |
+| GET | `/api/backup` | backup.download |
+| GET | `/api/list/orders` | inventory.view |
+| GET | `/api/list/maintenance` | looms.view |

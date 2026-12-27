@@ -1,0 +1,1330 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoomBook — Textile Business Management</title>
+<style>
+/* Design tokens */
+:root{--primary:#4f46e5;--primary-soft:#eef2ff;--sidebar:#111827;--bg:#f7f8fc;--surface:#fff;--text:#111827;--muted:#5f6673;--line:#e5e7eb;--success:#047857;--warning:#b45309;--danger:#dc2626;--shadow:0 1px 2px rgb(17 24 39/.06),0 4px 14px rgb(17 24 39/.04);color-scheme:light;font:14px/1.5 Inter,system-ui,"Segoe UI",Roboto,sans-serif}
+:root[data-theme=dark]{--primary:#818cf8;--primary-soft:#262a4d;--sidebar:#0b0f19;--bg:#0f1220;--surface:#181c2c;--text:#f3f4f6;--muted:#a7adba;--line:#2c3247;--success:#34d399;--warning:#fbbf24;--danger:#f87171;--shadow:none;color-scheme:dark}
+:lang(ur){line-height:1.9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text)}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:0}p{margin:.3rem 0}
+svg{flex:none}
+button,input,select{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:5px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);cursor:pointer}
+button:hover{border-color:var(--primary)}
+button.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+:root[data-theme=dark] button.primary{color:#0f1220}
+button:disabled{opacity:.5;cursor:default}
+button.small{min-height:30px;padding:2px 9px;font-size:12px}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+input,select{width:100%;min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+input[type=checkbox]{width:18px;min-height:18px;accent-color:var(--primary)}
+.muted{color:var(--muted)}.right{text-align:end}.grow{flex:1}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.between{justify-content:space-between}
+.row>div{min-width:0;max-width:100%}.pill{text-transform:capitalize}.chips button{text-transform:capitalize}
+
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+.shell.collapsed{grid-template-columns:64px minmax(0,1fr)}
+aside{background:var(--sidebar);color:#cbd5e1;padding:14px 10px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;font-weight:700;font-size:16px;padding:0 6px 10px}
+.brand small{display:block;font-weight:400;font-size:11px;color:#94a3b8}
+.group{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#8b95a7;padding:12px 10px 4px}
+aside a{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:8px;color:inherit;text-decoration:none;border-inline-start:3px solid transparent}
+aside a:hover{background:#1f2937}
+aside a[aria-current=page]{background:#1f2a44;color:#fff;border-inline-start-color:#6366f1}
+.collapsed aside .label,.collapsed aside .group,.collapsed .brand span{display:none}
+
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.crumbs{color:var(--muted)}.crumbs b{color:var(--text)}
+.searchbtn{min-width:220px;justify-content:space-between;color:var(--muted)}
+kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.badge-count{background:var(--danger);color:#fff;border-radius:99px;font-size:10px;padding:0 5px}
+main{padding:20px;display:grid;gap:16px;align-content:start;min-width:0}
+main>*{min-width:0}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:14px 16px;min-width:0}
+.card>h2{margin-bottom:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px}
+.kpi{display:block;text-decoration:none;color:inherit}
+.kpi .value{font-size:25px;font-weight:700;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .icon{background:var(--primary-soft);color:var(--primary);padding:6px;border-radius:8px;display:flex}
+.cols{display:grid;gap:16px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.cols>*{grid-column:span 6}.cols>.full{grid-column:1/-1}.cols>.w4{grid-column:span 4}.cols>.w8{grid-column:span 8}
+
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:hover{background:var(--primary-soft)}
+
+.pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:11px;font-weight:600;background:var(--primary-soft);color:var(--primary)}
+.pill.ok{color:var(--success)}.pill.warn{color:var(--warning)}.pill.bad{color:var(--danger)}
+.chips button[aria-pressed=true]{background:var(--primary-soft);color:var(--primary);border-color:var(--primary)}
+.floor{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;max-height:440px;overflow-y:auto;margin-top:10px}
+.loom{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px}
+.loom b{font-size:13px}
+.insight{border:1px solid var(--line);border-inline-start:4px solid var(--primary);border-radius:8px;padding:8px 12px;margin-bottom:8px}
+.insight.warning{border-inline-start-color:var(--warning)}.insight.danger{border-inline-start-color:var(--danger)}
+
+.chart{width:100%;height:auto;display:block}
+.chart text{font-size:10px;fill:var(--muted)}
+.c1{fill:#4f46e5}.c2{fill:#059669}.c3{fill:#dc2626}.axis{stroke:var(--line)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:99px;margin-inline-end:5px}.d1{background:#4f46e5}.d2{background:#059669}.d3{background:#dc2626}
+.bar{fill:var(--primary)}.track{fill:var(--line)}
+
+.empty{text-align:center;padding:22px;color:var(--muted)}
+.error{color:var(--danger)}
+.skeleton{height:90px;border-radius:12px;background:var(--line);opacity:.5}
+dialog{width:min(640px,calc(100vw - 24px));border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);padding:18px}
+dialog::backdrop{background:rgb(3 7 18/.6)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+label{display:block;font-weight:600;font-size:12px;margin-bottom:3px}
+.auth{display:grid;grid-template-columns:1.1fr 1fr;gap:0;max-width:980px;margin:6vh auto;padding:0 14px}
+.authart{position:relative;overflow:hidden;padding:36px;min-height:520px;color:#fff;border-radius:22px 0 0 22px;background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 70%,#0b1020),#0b1020 70%)}
+.authart p{color:#c7d2fe;max-width:30ch}.authform{border-radius:0 22px 22px 0;align-content:center;padding:36px}
+[dir=rtl] .authart{border-radius:0 22px 22px 0}[dir=rtl] .authform{border-radius:22px 0 0 22px}
+.weaveart{position:absolute;inset:auto -60px -90px auto;width:380px;opacity:.35;transform:rotate(-12deg)}.weaveart path{fill:none;stroke-width:12}.warp{stroke:#818cf8}.weft{stroke:#22d3ee}
+@media(max-width:760px){.auth{grid-template-columns:1fr;margin:2vh auto}.authart{min-height:0;border-radius:22px 22px 0 0!important;padding:22px}.authform{border-radius:0 0 22px 22px!important;padding:22px}.weaveart{display:none}}
+.donut{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.donut .run{stroke:var(--success)}.donut .idl{stroke:var(--warning)}.donut .mnt{stroke:var(--danger)}.donut text{fill:var(--text);font-size:6px;font-weight:700}
+textarea{width:100%;font:inherit;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px}
+#toast{position:fixed;inset-inline:12px;bottom:14px;display:flex;justify-content:center;pointer-events:none;z-index:9}
+#toast span{background:var(--text);color:var(--bg);padding:9px 16px;border-radius:9px;max-width:560px}
+.menu{display:none}
+.skip{position:absolute;top:-100px;z-index:10}.skip:focus{top:8px;inset-inline-start:8px}
+
+@media(max-width:1100px){.cols>*,.cols>.w4,.cols>.w8{grid-column:span 12}}
+@media(max-width:800px){.shell,.shell.collapsed{display:block}aside{display:none;position:static;height:auto}.shell.open aside{display:block}
+ .collapsed aside .label,.collapsed aside .group,.collapsed .brand span{display:revert}.menu{display:inline-flex}.collapse{display:none}kbd{display:none}main,header{padding:12px}.searchbtn{min-width:0;flex:1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{aside,header,button,#toast{display:none!important}.shell{display:block}.card{box-shadow:none;break-inside:avoid}body{background:#fff}}
+
+/* ===== 0.3 visual layer and user appearance ===== */
+:root{--radius:16px;--pad:18px;--on-primary:#fff;--primary-soft:color-mix(in srgb,var(--primary) 11%,var(--surface));--glow:color-mix(in srgb,var(--primary) 35%,transparent)}
+:root[data-theme=dark]{--primary-soft:color-mix(in srgb,var(--primary) 20%,var(--surface));--on-primary:#0b0f19}
+:root[data-corners=sharp]{--radius:4px}:root[data-corners=round]{--radius:26px}
+:root[data-size=small]{font-size:13px}:root[data-size=large]{font-size:16px}
+:root[data-density=compact]{--pad:10px}
+:root[data-density=compact] th,:root[data-density=compact] td{padding:5px 8px}
+:root[data-density=compact] aside a{padding:4px 10px}
+:root[data-bg=aurora] body{background:radial-gradient(900px 500px at 90% -10%,color-mix(in srgb,var(--primary) 16%,transparent),transparent),radial-gradient(700px 500px at 10% 110%,color-mix(in srgb,#06b6d4 12%,transparent),transparent),var(--bg);background-attachment:fixed}
+:root[data-bg=weave] body{background:repeating-linear-gradient(0deg,color-mix(in srgb,var(--primary) 5%,transparent) 0 1px,transparent 1px 22px),repeating-linear-gradient(90deg,color-mix(in srgb,var(--primary) 5%,transparent) 0 1px,transparent 1px 22px),var(--bg)}
+button.primary{background:linear-gradient(135deg,var(--primary),color-mix(in srgb,var(--primary) 70%,#7c3aed));color:var(--on-primary);box-shadow:0 6px 18px -8px var(--glow);border-color:transparent}
+:root[data-theme=dark] button.primary{color:var(--on-primary)}
+button,.card,.loom,aside a{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease}
+button:not(:disabled):active{transform:scale(.97)}
+button,input,select{border-radius:calc(var(--radius)*.6)}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--surface) 82%,transparent);backdrop-filter:blur(14px)}
+aside{background:linear-gradient(180deg,var(--sidebar),color-mix(in srgb,var(--sidebar) 75%,var(--primary)))}
+:root[data-side=color] aside{background:linear-gradient(170deg,color-mix(in srgb,var(--primary) 70%,#000),#0b1020)}
+:root[data-side=light] aside{background:var(--surface);color:var(--text);border-inline-end:1px solid var(--line)}
+:root[data-side=light] .brand{color:var(--text)}:root[data-side=light] aside a:hover{background:var(--primary-soft)}
+aside a[aria-current=page]{background:linear-gradient(90deg,color-mix(in srgb,var(--primary) 45%,transparent),color-mix(in srgb,var(--primary) 12%,transparent));border-inline-start-color:var(--primary);color:inherit;font-weight:600}
+.card{border-radius:var(--radius);padding:var(--pad)}
+.kpi{position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--primary),#06b6d4)}
+a.kpi:hover,.loom:hover{transform:translateY(-3px);box-shadow:0 16px 30px -18px var(--glow);border-color:var(--primary)}
+.loom{border-radius:calc(var(--radius)*.7);cursor:pointer;border-top:3px solid var(--line)}
+.loom.running{border-top-color:var(--success)}.loom.idle{border-top-color:var(--warning)}.loom.maintenance{border-top-color:var(--danger)}
+.c1{fill:var(--primary)}.d1{background:var(--primary)}
+dialog{border-radius:var(--radius);box-shadow:0 30px 80px -20px rgb(0 0 0/.45)}
+.hero{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;border-radius:var(--radius);padding:calc(var(--pad) + 6px);color:#fff;background:linear-gradient(120deg,color-mix(in srgb,var(--primary) 55%,#0b1020),#111a36 55%,#0e4a63)}
+.hero h1{font-size:1.7rem}.hero p{color:#dbe4ff;max-width:62ch}
+.hero button{background:rgb(255 255 255/.12);border-color:rgb(255 255 255/.25);color:#fff}
+.hero button.primary{background:#fff;color:#111827}
+.ring text{fill:#fff;font-size:8px;font-weight:700}.ring text+text{font-size:3.4px;font-weight:500}
+.kpi polyline,.kpi circle:not(.axis){stroke:var(--primary)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.swatches button{width:36px;height:36px;padding:0;border-radius:99px;border:3px solid var(--surface);outline:1px solid var(--line)}
+.swatches button[aria-pressed=true]{outline:3px solid var(--text)}
+.swatches input[type=color]{width:52px;height:36px;padding:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button[aria-pressed=true]{background:var(--primary-soft);border-color:var(--primary);color:var(--primary);font-weight:600}
+.widgetrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.widgetrow label{flex:1;margin:0;display:flex;gap:8px;align-items:center}
+.progress{width:120px;height:8px}
+main>*{animation:rise .35s ease both}@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+:root[data-motion=off] *{animation:none!important;transition:none!important}
+#print{display:none}
+#print table{margin-top:12px}#print tbody tr:hover{background:none}
+@media print{body.printing #app,body.printing dialog{display:none!important}body.printing #print{display:block;color:#000;background:#fff;padding:20px}#print th,#print td{color:#000;border-color:#999;white-space:normal}}
+@media(max-width:800px){header{position:static}header .wide{display:none}header button{padding:4px 8px}.searchbtn{flex:none;min-width:36px}.hero .grow{min-width:240px}.searchbtn .row{font-size:0;gap:0}}
+td select{min-width:8.5em}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="print"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>LoomBook needs JavaScript.</noscript>
+<script>
+'use strict';
+/* ================= language ================= */
+const UR = Object.fromEntries(`Overview|جائزہ
+Dashboard|ڈیش بورڈ
+Insights|بصیرت
+Sales|فروخت
+Parties|پارٹیاں
+Delivery & invoices|ترسیل اور انوائس
+Supply|رسد
+Yarn & inventory|دھاگہ اور اسٹاک
+Production|پیداوار
+Job work|جاب ورک
+Looms|لومز
+Quality|کوالٹی
+People|عملہ
+Workers|ورکرز
+Wages|اجرت
+Money|مالیات
+Payments|ادائیگیاں
+Accounting|حسابات
+Costing|لاگت
+Reconciliation|مال کا حساب
+System|سسٹم
+Reports|رپورٹیں
+Users & roles|صارفین اور کردار
+Audit log|آڈٹ لاگ
+Settings|ترتیبات
+Search|تلاش
+Sign in|سائن ان
+Sign out|سائن آؤٹ
+Username|صارف نام
+Password|پاس ورڈ
+Current password|موجودہ پاس ورڈ
+New password|نیا پاس ورڈ
+Change password|پاس ورڈ تبدیل کریں
+Create owner account|مالک کا اکاؤنٹ بنائیں
+Setup code|سیٹ اپ کوڈ
+Factory name|فیکٹری کا نام
+Full name|پورا نام
+Save|محفوظ کریں
+Cancel|منسوخ
+Saved|محفوظ ہو گیا
+Loading|لوڈ ہو رہا ہے
+Try again|دوبارہ کوشش کریں
+Nothing recorded yet.|ابھی کچھ درج نہیں۔
+Previous|پچھلا
+Next|اگلا
+Export CSV|CSV برآمد
+Print / PDF|پرنٹ / PDF
+Filter|فلٹر
+Daily production|آج کی پیداوار
+Active looms|چلتی لومز
+Yarn used (14 days)|استعمال شدہ دھاگہ (14 دن)
+Gross profit|مجموعی منافع
+Receivable|وصول طلب
+Payable|واجب الادا
+Cash and bank|نقد اور بینک
+Wages payable|واجب اجرت
+Loom floor|لوم فلور
+All|سب
+running|چل رہی
+idle|بند
+maintenance|مرمت
+Production, last 14 days|پچھلے 14 دن کی پیداوار
+Accepted|منظور
+Rejected|مسترد
+Yarn by location|مقام کے مطابق دھاگہ
+Recent jobs|حالیہ جابز
+Material reconciliation|مال کا حساب
+Job costing|جاب لاگت
+Estimated cost|تخمینی لاگت
+Actual cost|اصل لاگت
+Ask about your records|اپنے ریکارڈ کے بارے میں پوچھیں
+Answers come from your records using fixed rules. No AI model is connected.|جواب آپ کے ریکارڈ سے مقررہ اصولوں کے ذریعے آتے ہیں۔ کوئی AI ماڈل منسلک نہیں۔
+Ask|پوچھیں
+Nothing needs attention.|کوئی توجہ طلب بات نہیں۔
+fact|حقیقت
+estimate|تخمینہ
+Open|کھولیں
+New party|نئی پارٹی
+Name|نام
+Type|قسم
+Phone|فون
+Address|پتہ
+Payment terms|ادائیگی کی شرائط
+Credit limit (Rs)|ادھار کی حد
+Status|حالت
+Active|فعال
+Inactive|غیر فعال
+Activate|فعال کریں
+Deactivate|غیر فعال کریں
+customer|گاہک
+supplier|سپلائر
+both|دونوں
+other|دیگر
+New yarn lot|نئی دھاگہ لاٹ
+Stock movement|اسٹاک کی حرکت
+Adjust stock|اسٹاک درستی
+Lot|لاٹ
+Yarn type|دھاگے کی قسم
+Count|کاؤنٹ
+Owned by|ملکیت
+mill|مل
+Supplier or owner|سپلائر یا مالک
+Location|مقام
+Reorder at (kg)|دوبارہ آرڈر (کلو)
+Balance|باقی
+Value|مالیت
+Date|تاریخ
+receipt|وصولی
+issue|اجرا
+return|واپسی
+adjust|درستی
+Job|جاب
+Weight (kg)|وزن (کلو)
+Purchase cost (Rs, receipt of mill yarn)|خرید لاگت (مل کے دھاگے کی وصولی)
+Slip number|پرچی نمبر
+Note or reason|نوٹ یا وجہ
+Lots|لاٹس
+Stock ledger|اسٹاک لیجر
+New job|نئی جاب
+Party|پارٹی
+Fabric|کپڑا
+Planned meters|مطلوبہ میٹر
+Required yarn (kg)|مطلوبہ دھاگہ (کلو)
+Rate per meter (Rs)|فی میٹر ریٹ
+Estimated cost (Rs)|تخمینی لاگت (روپے)
+Delivery date|ترسیل کی تاریخ
+Progress|پیش رفت
+draft|مسودہ
+approved|منظور شدہ
+in_progress|جاری
+completed|مکمل
+settled|طے شدہ
+cancelled|منسوخ
+paid|ادا شدہ
+passed|پاس
+failed|فیل
+Approve|منظور کریں
+Complete|مکمل کریں
+Reopen|دوبارہ کھولیں
+Add expense|خرچ شامل کریں
+Category|زمرہ
+Electricity|بجلی
+Overhead|اوور ہیڈ
+Processing|پروسیسنگ
+Other|دیگر
+Amount (Rs)|رقم
+Paid from|ادائیگی کہاں سے
+Account|کھاتہ
+Cash|نقد
+Bank|بینک
+Record production|پیداوار درج کریں
+Shift|شفٹ
+day|دن
+night|رات
+Loom|لوم
+Worker|ورکر
+Meters|میٹر
+Add row|قطار شامل کریں
+Remove|ہٹائیں
+Cancel entry|اندراج منسوخ
+Reason|وجہ
+Add looms|لومز شامل کریں
+First number|پہلا نمبر
+Last number|آخری نمبر
+Hall|ہال
+Group|گروپ
+Change status|حالت بدلیں
+Status history|حالت کی تاریخ
+Today|آج
+New worker|نیا ورکر
+New inspection|نیا معائنہ
+Grade|گریڈ
+Result|نتیجہ
+Notes|نوٹس
+New delivery|نئی ترسیل
+Challan|چالان
+Invoice|انوائس
+Discount (Rs)|رعایت
+Total|کل
+New wage rate|نیا اجرت ریٹ
+Rate (Rs per meter)|ریٹ (روپے فی میٹر)
+From|سے
+To|تک
+New statement|نیا گوشوارہ
+Adjustment type|درستی کی قسم
+deduction|کٹوتی
+bonus|بونس
+Adjustment (Rs)|درستی (روپے)
+Wage rates|اجرت ریٹ
+Wage statements|اجرت گوشوارے
+Mark paid|ادا شدہ کریں
+Issued|جاری
+Returned|واپس
+Calculated use|حسابی استعمال
+Difference|فرق
+Allowance|رعایتی حد
+Unexplained|غیر واضح
+Settle|طے کریں
+Record payment|ادائیگی درج کریں
+Direction|سمت
+in|وصولی
+out|ادائیگی
+Reverse|واپس کریں
+Balances|بقایا
+Payment history|ادائیگیوں کی تاریخ
+Trial balance|ٹرائل بیلنس
+Debit|ڈیبٹ
+Credit|کریڈٹ
+Profit and loss|نفع نقصان
+Balance sheet|بیلنس شیٹ
+Income|آمدنی
+Expenses|اخراجات
+Profit|منافع
+Assets|اثاثے
+Liabilities|واجبات
+Equity|سرمایہ
+Journal|جرنل
+Integrity checks|درستی کی جانچ
+Margin|مارجن
+Invoiced income|انوائس آمدنی
+Show|دکھائیں
+By loom|لوم کے مطابق
+By worker|ورکر کے مطابق
+By job|جاب کے مطابق
+By day|دن کے مطابق
+Entries|اندراجات
+Add user|صارف شامل کریں
+Edit|ترمیم
+Role|کردار
+Temporary password|عارضی پاس ورڈ
+Permissions|اجازتیں
+Owner|مالک
+Manager|مینیجر
+Accountant|اکاؤنٹنٹ
+Store Keeper|اسٹور کیپر
+Supervisor|سپروائزر
+Time|وقت
+User|صارف
+Action|عمل
+Details|تفصیل
+Business rules|کاروباری اصول
+Wages are paid on|اجرت کی بنیاد
+Not decided|طے نہیں
+All produced meters|تمام پیدا شدہ میٹر
+Accepted meters only|صرف منظور میٹر
+Wastage percentage of|ضیاع فیصد کی بنیاد
+Consumed yarn|استعمال شدہ دھاگہ
+Issued yarn|جاری دھاگہ
+Wastage %|ضیاع %
+Yarn per meter (grams)|فی میٹر دھاگہ (گرام)
+Approved by the owner|مالک سے منظور
+Default language|بنیادی زبان
+Import old LoomBook.html backup|پرانا LoomBook بیک اپ درآمد کریں
+Check only|صرف جانچ
+Import|درآمد
+Menu|مینو
+Skip to content|مواد پر جائیں
+Theme|تھیم
+Notifications|اطلاعات
+Quick actions|فوری اقدامات
+in progress|جاری
+updated|تازہ کاری
+manually entered records|ہاتھ سے درج کیا گیا ریکارڈ
+Yarn issued (14 days)|جاری شدہ دھاگہ (14 دن)
+In stock|اسٹاک میں
+Income|آمدنی
+Includes cost of jobs not yet invoiced|ان جاب کی لاگت شامل ہے جن کا انوائس ابھی نہیں بنا
+Owed by customers|گاہکوں سے وصول کرنا ہے
+Owed to suppliers|سپلائرز کو دینا ہے
+Recorded balance|درج شدہ بقایا
+Approved, unpaid|منظور شدہ، غیر ادا شدہ
+Not yet accounted|ابھی حساب میں نہیں
+Rate|ریٹ
+Start reading|ابتدائی ریڈنگ
+End reading|آخری ریڈنگ
+Recorded|درج شدہ
+Close|بند کریں
+Performance|کارکردگی
+Customize|اپنی مرضی
+Accent colour|نمایاں رنگ
+Custom colour|اپنا رنگ
+Light|ہلکا
+Dark|گہرا
+Follow device|ڈیوائس کے مطابق
+Sidebar|سائیڈ مینو
+Navy|نیوی
+Accent|نمایاں
+Background|پس منظر
+Aurora|ارورا
+Weave|بُنائی
+Plain|سادہ
+Spacing|فاصلہ
+Comfortable|کشادہ
+Compact|مختصر
+Corners|کونے
+Sharp|نوکدار
+Soft|نرم
+Round|گول
+Text size|تحریر کا سائز
+Small|چھوٹا
+Normal|عام
+Large|بڑا
+Animation|حرکت
+On|آن
+Off|بند
+Daily production target (meters)|روزانہ پیداوار کا ہدف (میٹر)
+Dashboard layout|ڈیش بورڈ کی ترتیب
+Key figures|اہم اعداد
+Finish-date estimates|تکمیل کی تاریخ کا تخمینہ
+Move up|اوپر کریں
+Move down|نیچے کریں
+These choices are saved in this browser only.|یہ ترتیبات صرف اس براؤزر میں محفوظ ہوتی ہیں۔
+Reset|اصل حالت
+Done|ہو گیا
+Excel|ایکسل
+Print invoice|انوائس پرنٹ کریں
+Print slip|سلپ پرنٹ کریں
+Wage slip|اجرت سلپ
+Signature|دستخط
+Good morning|صبح بخیر
+Good afternoon|دوپہر بخیر
+Good evening|شام بخیر
+Accepted today|آج کی منظور شدہ پیداوار
+average of recorded days|درج شدہ دنوں کی اوسط
+Looms not running|بند لومز
+Items needing attention|توجہ طلب امور
+of target|ہدف کا
+No recent production|حالیہ پیداوار نہیں
+Unknown|نامعلوم
+At risk|خطرہ
+On track|درست رفتار
+Remaining|باقی
+Estimated finish|متوقع تکمیل
+Last 30 days|پچھلے 30 دن
+Meters per day|روزانہ میٹر
+Rank|درجہ
+Days|دن
+Since|از
+Output depends on fabric and job, so compare with care.|پیداوار کپڑے اور جاب پر منحصر ہے، احتیاط سے موازنہ کریں۔
+Estimate from the last 7 days of production.|پچھلے 7 دن کی پیداوار سے تخمینہ۔
+Top workers|بہترین ورکرز
+Top looms|بہترین لومز
+Keyboard shortcuts|کی بورڈ شارٹ کٹ
+Keys|کیز
+Opens|کھلتا ہے
+Purchase orders|خریداری آرڈر
+Maintenance|مرمت
+Attendance|حاضری
+Supplier|سپلائر
+Expected date|متوقع تاریخ
+Receive yarn|دھاگہ وصول کریں
+Close order|آرڈر بند کریں
+New purchase order|نیا خریداری آرڈر
+Create the yarn lot first, with the same supplier. Receiving adds stock and records what you owe.|پہلے اسی سپلائر کا دھاگہ لاٹ بنائیں۔ وصولی سے اسٹاک بڑھتا ہے اور واجب رقم درج ہوتی ہے۔
+Ordered|آرڈر شدہ
+Received|وصول شدہ
+open|کھلا
+received|وصول
+closed|بند
+No|نمبر
+New maintenance task|نیا مرمتی کام
+Work needed|مطلوبہ کام
+Due date|مقررہ تاریخ
+Repeat every (days)|ہر کتنے دن بعد
+Mark as done|مکمل کریں
+Done on|مکمل ہونے کی تاریخ
+Overdue|تاخیر
+Planned|طے شدہ
+Cost|لاگت
+Cost (Rs)|لاگت (روپے)
+Cost entered here is for your reference. Record the payment under Costing to include it in accounts.|یہاں درج لاگت صرف حوالے کے لیے ہے۔ کھاتوں میں شامل کرنے کے لیے ادائیگی لاگت کے صفحے پر درج کریں۔
+Not marked|درج نہیں
+Present|حاضر
+Absent|غیر حاضر
+Half day|آدھا دن
+Leave|چھٹی
+All present|سب حاضر
+Present this month|اس مہینے حاضر
+Absent this month|اس مہینے غیر حاضر
+Nothing to save.|محفوظ کرنے کو کچھ نہیں۔
+Loom status|لوم کی حالت
+Daily report|روزانہ رپورٹ
+Copy|کاپی
+Copied|کاپی ہو گیا
+Print|پرنٹ
+WhatsApp opens with this text; you choose who receives it.|واٹس ایپ اس تحریر کے ساتھ کھلے گا؛ وصول کنندہ آپ چنیں گے۔
+Backup|بیک اپ
+Download backup|بیک اپ ڈاؤن لوڈ کریں
+Use this look for the whole company|یہ انداز پوری کمپنی کے لیے رکھیں
+Line shown on the sign-in screen (optional)|سائن ان اسکرین پر دکھائی جانے والی سطر (اختیاری)
+Textile Business Platform|ٹیکسٹائل بزنس پلیٹ فارم
+Yarn, looms, wages and money in one place.|دھاگہ، لومز، اجرت اور رقم ایک ہی جگہ۔
+Rate (Rs per kg)|ریٹ (روپے فی کلو)
+Yarn|دھاگہ
+I can answer about material differences, loom output, job cost, yarn running out and delivery risk (subject to your permissions).|میں دھاگے کے فرق، لوم کی پیداوار، جاب کی لاگت، دھاگہ ختم ہونے اور ترسیل کے خطرے کے بارے میں جواب دے سکتا ہوں (آپ کی اجازت کے مطابق)۔
+Enter meters, or both loom readings. Press Enter in a box for the next loom. All rows save together, or none.|میٹر یا لوم کی دونوں ریڈنگ درج کریں۔ اگلے لوم کے لیے Enter دبائیں۔ تمام قطاریں ایک ساتھ محفوظ ہوں گی، ورنہ کوئی نہیں۔
+Actual cost = posted yarn, approved wages and job expenses. Margin is shown once a job has invoices.|اصل لاگت = درج دھاگہ، منظور شدہ اجرت اور جاب کے اخراجات۔ انوائس بننے کے بعد منافع دکھایا جاتا ہے۔
+The owner always has every permission.|مالک کے پاس ہمیشہ تمام اجازتیں ہوتی ہیں۔
+Confirm these with the factory. Changes affect only future calculations.|ان کی تصدیق فیکٹری سے کریں۔ تبدیلی صرف آئندہ حساب پر لاگو ہوگی۔
+You can view but not change settings.|آپ ترتیبات دیکھ سکتے ہیں، تبدیل نہیں کر سکتے۔
+Download a copy of all records and keep it safe: it contains everything, including sign-in data.|تمام ریکارڈ کی کاپی ڈاؤن لوڈ کر کے محفوظ رکھیں: اس میں سائن ان کے ڈیٹا سمیت سب کچھ شامل ہے۔
+Keep the original file untouched. Works only on an empty system.|اصل فائل کو تبدیل نہ کریں۔ یہ صرف خالی سسٹم پر کام کرتا ہے۔
+Choose the payable meters basis in Settings before preparing wages.|اجرت تیار کرنے سے پہلے ترتیبات میں قابلِ ادائیگی میٹر کی بنیاد چنیں۔`.split('\n').map(x => x.split('|')));
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* preference only */ } } };
+let lang = store.get('lb-lang') === 'ur' ? 'ur' : 'en';
+window.missingTranslations = new Set();
+const t = s => { if (lang !== 'ur' || !s) return s; if (Object.hasOwn(UR, s)) return UR[s]; window.missingTranslations.add(s); return s; };
+
+/* ================= helpers ================= */
+const state = { user: null, perms: new Set(), csrf: '', settings: {}, options: null };
+const can = p => state.perms.has(p);
+const SVG = 'http://www.w3.org/2000/svg';
+function build(el, props, kids) {
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat(3).filter(x => x !== null && x !== undefined && x !== false));
+  return el;
+}
+const h = (tag, props, ...kids) => build(document.createElement(tag), props, kids);
+const s = (tag, props, ...kids) => build(document.createElementNS(SVG, tag), props, kids);
+const ICONS = { home: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', spark: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', users: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 11a4 4 0 000-8M22 21a7 7 0 00-5-7', truck: 'M2 6h12v10H2zM14 10h4l4 4v2h-8M6 19a2 2 0 100-.1M18 19a2 2 0 100-.1', box: 'M12 3l9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8', factory: 'M3 21V9l6 4V9l6 4V4h6v17z', brief: 'M3 8h18v12H3zM8 8V4h8v4', grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', check: 'M4 12l5 5L20 6', person: 'M12 12a5 5 0 100-10 5 5 0 000 10zM4 22a8 8 0 0116 0', money: 'M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6z', book: 'M4 4h7a2 2 0 011 2v14a3 3 0 00-2-1H4zM20 4h-7a2 2 0 00-1 2v14a3 3 0 012-1h6z', chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2', scale: 'M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z', gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', bell: 'M6 17V10a6 6 0 1112 0v7l2 2H4zM10 21h4', search: 'M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5', menu: 'M4 6h16M4 12h16M4 18h16', plus: 'M12 5v14M5 12h14' };
+const icon = (name, size = 17) => s('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, s('path', { d: ICONS[name] }));
+const logo = () => s('svg', { width: 30, height: 30, viewBox: '0 0 32 32', 'aria-hidden': 'true' }, s('rect', { width: 32, height: 32, rx: 8, fill: '#4f46e5' }), s('path', { d: 'M9 6v20M16 6v20M23 6v20', stroke: '#c7d2fe', 'stroke-width': 2.4 }), s('path', { d: 'M5 11h7m2 0h13M5 21h13m3 0h6', stroke: '#fbbf24', 'stroke-width': 2.6 }));
+
+const locale = () => (lang === 'ur' ? 'ur-PK' : 'en-PK');
+const num = (n, d = 3) => new Intl.NumberFormat(locale(), { maximumFractionDigits: d }).format(n || 0);
+const rs = p => (p === undefined ? '—' : 'Rs ' + new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format((p || 0) / 100));
+const rsShort = p => 'Rs ' + new Intl.NumberFormat('en-PK', { notation: 'compact', maximumFractionDigits: 2 }).format((p || 0) / 100);
+const kg = g => (g === undefined ? '—' : num(g / 1000) + ' kg');
+const mtr = mm => (mm === undefined ? '—' : num(mm / 1000) + ' m');
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: state.settings.timeZone || 'Asia/Karachi' }).format(new Date());
+const when = iso => new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short', timeZone: state.settings.timeZone || 'Asia/Karachi' }).format(new Date(iso));
+const label = v => t(v.replace(/_/g, ' '));
+const pill = v => h('span', { class: 'pill ' + (['running', 'passed', 'completed', 'settled', 'paid', 'approved', 'received'].includes(v) ? 'ok' : ['idle', 'draft', 'in_progress', 'open', 'closed'].includes(v) ? '' : 'bad') + (v === 'maintenance' ? ' warn' : '') }, label(v));
+
+function toast(message) { const box = document.getElementById('toast'); box.replaceChildren(h('span', {}, message)); clearTimeout(toast.timer); toast.timer = setTimeout(() => box.replaceChildren(), 6000); }
+async function api(path, { method = 'GET', body, key } = {}) {
+  const headers = {};
+  if (method !== 'GET') { headers['content-type'] = 'application/json'; if (state.csrf) headers['x-csrf-token'] = state.csrf; if (key) headers['idempotency-key'] = key; }
+  let res;
+  try { res = await fetch(path, { method, headers, body: method === 'GET' ? undefined : JSON.stringify(body || {}) }); }
+  catch { throw new Error('Cannot reach the server. Nothing was saved.'); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && state.user) { state.user = null; setTimeout(boot); }
+    const e = new Error(data.error?.message || 'Something went wrong.');
+    e.fields = data.error?.fields; throw e;
+  }
+  return data;
+}
+const newKey = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16)).join('');
+
+/* ================= forms ================= */
+let fieldId = 0;
+/* field: [name, label, type, extra] — type: text, date, password, checkbox, or an array of [value,label] */
+function control([name, label, type = 'text', extra = {}]) {
+  const id = 'f' + (++fieldId);
+  const value = extra.value ?? (type === 'date' ? today() : '');
+  const input = Array.isArray(type)
+    ? h('select', { id, name }, type.map(([v, x]) => h('option', { value: v, selected: String(v) === String(value) }, x)))
+    : h('input', { id, name, type, value: type === 'checkbox' ? 'on' : value, checked: type === 'checkbox' && value, inputmode: extra.number ? 'decimal' : null, autocomplete: extra.auto || (type === 'password' ? 'new-password' : 'off') });
+  return h('div', {}, h('label', { for: id }, t(label)), input, h('div', { class: 'error', 'data-error': name }));
+}
+function read(form, fields) {
+  const out = {};
+  for (const [name, , type = 'text', extra = {}] of fields) {
+    const el = form.elements[name];
+    if (type === 'checkbox') out[name] = el.checked;
+    else if (el.value !== '' || extra.keep) out[name] = extra.id ? Number(el.value) : el.value.trim();
+  }
+  return out;
+}
+function formBox({ fields, submit = 'Save', onSubmit, extra, buttons = [] }) {
+  const alert = h('p', { class: 'error', role: 'alert' });
+  const button = h('button', { class: 'primary', type: 'submit' }, t(submit));
+  const form = h('form', { novalidate: true }, h('div', { class: 'fields' }, fields.map(control)), extra, alert, h('div', { class: 'row between' }, h('span', { class: 'grow' }), buttons, button));
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); alert.textContent = ''; button.disabled = true;
+    form.querySelectorAll('[data-error]').forEach(n => { n.textContent = ''; });
+    try { await onSubmit(read(form, fields), form); }
+    catch (error) {
+      alert.textContent = error.message;
+      const WHY = { required: 'Required.', number: 'Enter a valid number.', date: 'Enter a valid date.', length: 'Check the length.', positive_integer: 'Choose or enter a value.', password_length: 'Use 10 to 128 characters.', username: 'Use 3 to 32 letters, numbers, . _ -', incorrect: 'This is not correct.' };
+      for (const [name, code] of Object.entries(error.fields || {})) { const slot = form.querySelector(`[data-error="${name}"]`); if (slot) slot.textContent = WHY[code] || code; else alert.textContent += ` ${name}: ${WHY[code] || code}`; }
+    } finally { button.disabled = false; }
+  });
+  return form;
+}
+function modal(title, content, closeText = 'Cancel') {
+  const dialog = h('dialog', { 'aria-label': t(title) });
+  const close = () => { dialog.close(); dialog.remove(); };
+  dialog.append(h('div', { class: 'row between' }, h('h2', {}, t(title)), h('button', { type: 'button', class: 'small', onclick: close }, t(closeText))), content(close));
+  dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });
+  document.body.append(dialog); dialog.showModal(); dialog.querySelector('input,select')?.focus();
+  return close;
+}
+/* Opens a dialog that posts to the server. The key makes a retried submit harmless. */
+function action(title, path, fields, { extra, body = v => v, method = 'POST', done } = {}) {
+  const key = newKey();
+  modal(title, close => formBox({ fields, extra, onSubmit: async (values, form) => {
+    const result = await api(path, { method, body: body(values, form), key });
+    close(); toast(t('Saved')); state.options = null; if (done) done(result); else render();
+  } }));
+}
+const button = (label, fn, cls = 'small') => h('button', { type: 'button', class: cls, onclick: fn }, t(label));
+const newButton = (perm, label, fn) => can(perm) ? h('button', { type: 'button', class: 'primary', onclick: fn }, icon('plus', 15), t(label)) : null;
+async function options() { return state.options || (state.options = await api('/api/options')); }
+const choose = (list, label, blank) => [...(blank !== undefined ? [['', blank]] : []), ...list.map(x => [x.id, label(x)])];
+const idField = (name, label, list, text, blank) => [name, label, choose(list, text, blank), { id: true }];
+const ACCOUNTS = () => [['1000', t('Cash')], ['1010', t('Bank')]];
+const values = list => list.map(v => [v, t(v)]);
+
+/* ================= tables ================= */
+const tableEl = (cols, rows) => h('div', { class: 'scroll', tabindex: '0' }, h('table', {}, h('thead', {}, h('tr', {}, cols.map(c => h('th', { scope: 'col' }, t(c))))), h('tbody', {}, rows.map(r => h('tr', {}, r.map(c => h('td', {}, c)))))));
+function csvDownload(name, rows) {
+  const cell = v => { let x = String(v ?? ''); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
+  const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+  h('a', { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+/* A server-paged, searchable list with CSV export. */
+function listCard(title, entity, cols, row, { actions, query = '' } = {}) {
+  const body = h('div', {}), search = h('input', { type: 'search', placeholder: t('Filter'), 'aria-label': `${t('Filter')} ${t(title)}`, value: query });
+  let page = 1, q = query, timer;
+  const fetchPage = (p, size) => api(`/api/list/${entity}?page=${p}&pageSize=${size}&q=${encodeURIComponent(q)}`);
+  const load = async () => {
+    try {
+      const data = await fetchPage(page, 25), last = Math.max(1, Math.ceil(data.total / 25));
+      body.replaceChildren(...[data.items.length ? tableEl(cols, data.items.map(row)) : h('div', { class: 'empty' }, t('Nothing recorded yet.')),
+        last > 1 ? h('div', { class: 'row' }, h('button', { class: 'small', disabled: page <= 1, onclick: () => { page--; load(); } }, t('Previous')), `${page} / ${last}`, h('button', { class: 'small', disabled: page >= last, onclick: () => { page++; load(); } }, t('Next'))) : null].filter(Boolean));
+    } catch (e) { body.replaceChildren(h('p', { class: 'error' }, e.message)); }
+  };
+  search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { q = search.value; page = 1; load(); }, 250); });
+  const exportAll = async excel => {
+    const items = [];
+    for (let p = 1; ; p++) { const d = await fetchPage(p, 100); items.push(...d.items); if (items.length >= d.total || !d.items.length) break; }
+    if (!items.length) return toast(t('Nothing recorded yet.'));
+    if (excel) return xlsxDownload(`${entity}.xlsx`, readable(items));
+    const keys = Object.keys(items[0]);
+    csvDownload(`${entity}.csv`, [keys, ...items.map(x => keys.map(k => x[k]))]);
+  };
+  load();
+  return h('section', { class: 'card' }, h('div', { class: 'row between' }, h('h2', {}, t(title)), h('div', { class: 'row' }, h('div', {}, search), actions, button('Export CSV', () => exportAll(false).catch(e => toast(e.message))), button('Excel', () => exportAll(true).catch(e => toast(e.message))))), body);
+}
+
+/* ================= charts ================= */
+function barChart(labels, series, label) {
+  const W = 640, H = 210, max = Math.max(1, ...series.flatMap(x => x.values)), step = (W - 46) / Math.max(1, labels.length);
+  return s('svg', { class: 'chart', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': label },
+    [0, .5, 1].map(f => [s('line', { class: 'axis', x1: 40, x2: W, y1: 180 - f * 165, y2: 180 - f * 165 }), s('text', { x: 0, y: 183 - f * 165 }, new Intl.NumberFormat('en', { notation: 'compact' }).format(max * f))]),
+    labels.map((name, i) => [series.map((sr, j) => { const w = Math.min(22, step * .7 / series.length), v = sr.values[i], height = v / max * 165; return s('rect', { class: sr.cls, x: 44 + i * step + step * .15 + j * w, y: 180 - height, width: w - 2, height, rx: 2 }, s('title', {}, `${name}: ${num(v)}`)); }),
+      s('text', { x: 44 + i * step + step / 2, y: 196, 'text-anchor': 'middle' }, name)]));
+}
+const legend = items => h('div', { class: 'legend' }, items.map(([cls, name]) => h('span', {}, h('i', { class: 'dot ' + cls }), t(name))));
+
+/* ================= pages ================= */
+const PAGES = {};
+const page = (id, group, title, iconName, perm, render) => { PAGES[id] = { group, title, icon: iconName, perm, render }; };
+
+/* ---- dashboard ---- */
+function loomFloor(looms, clickable) {
+  let filter = 'All';
+  const grid = h('div', { class: 'floor' }), chips = h('div', { class: 'row chips' });
+  const draw = () => {
+    chips.replaceChildren(...['All', 'running', 'idle', 'maintenance'].map(f => h('button', { class: 'small', 'aria-pressed': String(f === filter), onclick: () => { filter = f; draw(); } }, `${label(f)} (${f === 'All' ? looms.length : looms.filter(l => l.status === f).length})`)));
+    const shown = looms.filter(l => filter === 'All' || l.status === filter);
+    grid.replaceChildren(...(shown.length ? shown.map(l => h('div', { class: 'loom ' + l.status, tabindex: '0', role: 'button', 'aria-label': `${t('Loom')} ${l.no}`, onclick: e => { if (!e.target.closest('button')) loomPanel(l).catch(x => toast(x.message)); }, onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) loomPanel(l).catch(x => toast(x.message)); } },
+      h('div', { class: 'row between' }, h('b', {}, `${t('Loom')} #${String(l.no).padStart(2, '0')}`), pill(l.status)),
+      h('div', { class: 'muted' }, `${t('Worker')}: ${l.worker || '—'}`), h('div', { class: 'muted' }, `${l.job || '—'} · ${l.hall}`),
+      h('div', { class: 'row between' }, h('span', {}, `${t('Today')}: ${mtr(l.today_mm)}`), clickable && can('looms.manage') ? button('Change status', () => action('Change status', `/api/looms/${l.id}/status`, [['status', 'Status', values(['running', 'idle', 'maintenance']), { value: l.status }], ['note', 'Note or reason']])) : null)))
+      : [h('div', { class: 'empty' }, t('Nothing recorded yet.'))]));
+  };
+  draw();
+  return h('div', {}, chips, grid);
+}
+const insightList = items => items.length ? items.map(i => h('div', { class: 'insight ' + i.level }, h('b', {}, i.title), h('div', { class: 'muted' }, i.detail), h('div', { class: 'row between' }, h('span', { class: 'pill' }, t(i.kind)), h('a', { href: '#' + i.page }, t('Open'))))) : h('div', { class: 'empty' }, t('Nothing needs attention.'));
+
+function askBox() {
+  const out = h('div', { 'aria-live': 'polite' }), input = h('input', { 'aria-label': t('Ask about your records'), placeholder: 'e.g. Which yarn may run out? / Worst looms this month' });
+  const answer = async () => {
+    const q = input.value.toLowerCase(); if (!q.trim()) return;
+    const show = (note, cols, rows) => out.replaceChildren(h('p', { class: 'muted' }, note), rows.length ? tableEl(cols, rows) : h('div', { class: 'empty' }, t('Nothing recorded yet.')));
+    try {
+      if (/variance|consum|wast|difference|material/.test(q) && can('reports.view')) {
+        const d = await api('/api/list/recons?pageSize=100');
+        show('Source: stock ledger and production. Unexplained needs an approved rule.', ['Job', 'Issued', 'Returned', 'Unexplained'], d.items.sort((a, b) => (b.unexplained || 0) - (a.unexplained || 0)).slice(0, 5).map(x => [x.no, kg(x.issued), kg(x.returned), kg(x.unexplained)]));
+      } else if (/loom/.test(q) && can('reports.view')) {
+        const d = await api(`/api/report?from=${today().slice(0, 8)}01&to=${today()}`);
+        show('Looms with production this month, lowest accepted meters first. Looms with no entries are not listed.', ['Loom', 'Accepted', 'Rejected'], d.byLoom.sort((a, b) => (a.mm - a.rej) - (b.mm - b.rej)).slice(0, 5).map(x => [x.name, mtr(x.mm - x.rej), mtr(x.rej)]));
+      } else if (/cost|profit|margin/.test(q) && can('accounting.view')) {
+        const d = await api('/api/list/jobs?pageSize=20');
+        show('Actual cost is what has been posted to accounts so far.', ['Job', 'Estimated cost', 'Actual cost', 'Difference'], d.items.map(x => [x.no, rs(x.est_cost_paisa), rs(x.cost_paisa), x.est_cost_paisa ? rs(x.cost_paisa - x.est_cost_paisa) : '—']));
+      } else if (/run out|yarn|stock|deliver|risk|late|miss|overdue/.test(q)) {
+        const want = /deliver|risk|late|miss/.test(q) ? 'jobs' : /overdue/.test(q) ? 'parties' : 'yarn';
+        out.replaceChildren(insightList((await api('/api/insights')).filter(i => i.page === want)));
+      } else out.replaceChildren(h('p', { class: 'muted' }, t('I can answer about material differences, loom output, job cost, yarn running out and delivery risk (subject to your permissions).')));
+    } catch (e) { out.replaceChildren(h('p', { class: 'error' }, e.message)); }
+  };
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') answer(); });
+  return h('div', {}, h('div', { class: 'row' }, h('div', { class: 'grow' }, input), button('Ask', answer, 'primary')), h('p', { class: 'muted' }, t('Answers come from your records using fixed rules. No AI model is connected.')), out);
+}
+
+page('dashboard', 'Overview', 'Dashboard', 'home', 'dashboard.view', async () => {
+  const d = await api('/api/overview');
+  const kpi = (title, value, sub, link, ic, visual) => h('a', { class: 'card kpi', href: '#' + link }, h('div', { class: 'row between' }, h('span', { class: 'muted' }, t(title)), h('span', { class: 'icon' }, icon(ic))), h('div', { class: 'row between' }, h('div', {}, h('div', { class: 'value' }, value), h('div', { class: 'muted' }, sub)), visual));
+  const kpis = [];
+  if (d.trend) {
+    const todayRow = d.trend.at(-1), max = Math.max(1, ...d.trend.map(x => x.mm));
+    kpis.push(kpi('Daily production', mtr(todayRow.mm), `${t('Rejected')}: ${mtr(todayRow.rej)}`, 'production', 'factory', s('svg', { width: 90, height: 34, viewBox: '0 0 90 34', 'aria-hidden': 'true' }, s('polyline', { fill: 'none', stroke: '#4f46e5', 'stroke-width': 2, points: d.trend.map((x, i) => `${i * 90 / 13},${32 - x.mm / max * 30}`).join(' ') }))));
+  }
+  if (d.looms) {
+    const run = d.looms.filter(l => l.status === 'running').length, share = d.looms.length ? run / d.looms.length : 0;
+    kpis.push(kpi('Active looms', `${run} / ${d.looms.length}`, `${d.looms.filter(l => l.status === 'idle').length} ${t('idle')}, ${d.looms.filter(l => l.status === 'maintenance').length} ${t('maintenance')}`, 'looms', 'grid',
+      s('svg', { width: 44, height: 44, viewBox: '0 0 36 36', 'aria-hidden': 'true' }, s('circle', { cx: 18, cy: 18, r: 15.9, fill: 'none', class: 'axis', 'stroke-width': 4 }), s('circle', { cx: 18, cy: 18, r: 15.9, fill: 'none', stroke: '#4f46e5', 'stroke-width': 4, 'stroke-dasharray': `${share * 100} 100`, transform: 'rotate(-90 18 18)' }))));
+  }
+  if (d.yarn) kpis.push(kpi('Yarn issued (14 days)', kg(d.yarn.usedG), `${t('In stock')}: ${kg(d.yarn.stockG)}`, 'yarn', 'box'));
+  if (d.money) kpis.push(kpi('Gross profit', rsShort(d.money.profit), `${t('Income')} ${rsShort(d.money.income)}. ${t('Includes cost of jobs not yet invoiced')}`, 'accounting', 'chart'),
+    kpi('Receivable', rsShort(d.money.receivable), t('Owed by customers'), 'payments', 'money'), kpi('Payable', rsShort(d.money.payable), t('Owed to suppliers'), 'payments', 'truck'),
+    kpi('Cash and bank', rsShort(d.money.cash), t('Recorded balance'), 'accounting', 'book'), kpi('Wages payable', rsShort(d.money.wages), t('Approved, unpaid'), 'wages', 'person'));
+  const card = (cls, title, ...body) => h('section', { class: 'card ' + cls }, h('h2', {}, t(title)), body);
+  const costed = (d.jobs || []).filter(j => j.cost_paisa !== undefined && (j.cost_paisa || j.est_cost_paisa)).slice(0, 4);
+  const maxStock = Math.max(1, ...(d.yarn?.locations || []).map(l => l.g));
+  const extra = can('reports.view') ? await api('/api/analytics').catch(() => null) : null;
+  const widgets = {
+    kpis: kpis.length ? h('div', { class: 'kpis full' }, kpis) : null,
+    floor: d.looms ? card('w8', 'Loom floor', loomFloor(d.looms, true)) : null,
+    insights: card('w4', 'Insights', insightList(d.insights.slice(0, 4)), askBox()),
+    trend: d.trend ? card('w8', 'Production, last 14 days', legend([['d1', 'Accepted'], ['d3', 'Rejected']]), barChart(d.trend.map(x => x.date.slice(8)), [{ cls: 'c1', values: d.trend.map(x => (x.mm - x.rej) / 1000) }, { cls: 'c3', values: d.trend.map(x => x.rej / 1000) }], 'Accepted and rejected meters per day')) : null,
+    locations: d.yarn ? card('w4', 'Yarn by location', d.yarn.locations.length ? d.yarn.locations.map(l => h('div', {}, h('div', { class: 'row between' }, h('span', {}, l.name), h('span', { class: 'muted' }, kg(l.g))), s('svg', { class: 'chart', viewBox: '0 0 100 3', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, s('rect', { class: 'track', width: 100, height: 3 }), s('rect', { class: 'bar', width: Math.max(0, l.g) / maxStock * 100, height: 3 })))) : h('div', { class: 'empty' }, t('Nothing recorded yet.'))) : null,
+    recons: d.recons ? card('', 'Material reconciliation', d.recons.length ? tableEl(['Job', 'Issued', 'Returned', 'Calculated use', 'Not yet accounted'], d.recons.map(r => [r.no, kg(r.issued), kg(r.returned), kg(r.consumed), kg(r.unexplained)])) : h('div', { class: 'empty' }, t('Nothing recorded yet.'))) : null,
+    costing: can('accounting.view') ? card('', 'Job costing', costed.length ? [legend([['d1', 'Estimated cost'], ['d2', 'Actual cost']]), barChart(costed.map(j => j.no), [{ cls: 'c1', values: costed.map(j => j.est_cost_paisa / 100) }, { cls: 'c2', values: costed.map(j => j.cost_paisa / 100) }], 'Estimated and actual cost per job')] : h('div', { class: 'empty' }, t('Nothing recorded yet.'))) : null,
+    jobs: d.jobs ? card('', 'Recent jobs', d.jobs.length ? tableEl(['Job', 'Party', 'Fabric', 'Progress', 'Status', 'Delivery date'], d.jobs.map(j => [h('a', { href: '#jobs' }, j.no), j.party, j.fabric, `${num((j.produced_mm - j.rejected_mm) / j.planned_mm * 100, 0)}%`, pill(j.status), j.due])) : h('div', { class: 'empty' }, t('Nothing recorded yet.'))) : null,
+    status: d.looms ? card('w4', 'Loom status', statusDonut(d.looms)) : null,
+    forecast: extra ? card('', 'Finish-date estimates', h('p', { class: 'muted' }, t('Estimate from the last 7 days of production.')), forecastTable(extra.forecasts.slice(0, 5))) : null
+  };
+  return [briefing(d), h('div', { class: 'cols' }, widgetPrefs().filter(w => w.on).map(w => widgets[w.id]))];
+});
+
+page('insights', 'Overview', 'Insights', 'spark', 'dashboard.view', async () => [h('h1', {}, t('Insights')), h('section', { class: 'card' }, h('h2', {}, t('Ask about your records')), askBox()), h('section', { class: 'card' }, insightList(await api('/api/insights')))]);
+
+/* ---- sales ---- */
+function newParty() {
+  action('New party', '/api/parties', [['name', 'Name'], ['type', 'Type', values(['customer', 'supplier', 'both', 'other'])], ['phone', 'Phone'], ['address', 'Address'], ['terms', 'Payment terms'], ['creditLimit', 'Credit limit (Rs)', 'text', { number: true }]]);
+}
+page('parties', 'Sales', 'Parties', 'users', 'parties.view', async () => [h('h1', {}, t('Parties')), listCard('Parties', 'parties', ['Name', 'Type', 'Phone', 'Receivable', 'Payable', 'Status', ''], p => [p.name, t(p.type), p.phone, rs(p.receivable), rs(p.payable), p.active ? t('Active') : t('Inactive'), can('parties.manage') ? button(p.active ? 'Deactivate' : 'Activate', () => api(`/api/parties/${p.id}/active`, { method: 'POST', body: { active: !p.active } }).then(() => { state.options = null; render(); }, e => toast(e.message))) : ''], { actions: newButton('parties.manage', 'New party', newParty), query: pending() })]);
+
+page('sales', 'Sales', 'Delivery & invoices', 'truck', 'jobs.view', async () => {
+  const o = await options();
+  return [h('h1', {}, t('Delivery & invoices')), listCard('Delivery & invoices', 'deliveries', ['Challan', 'Date', 'Job', 'Party', 'Meters', 'Total', ''], d => [d.no, d.date, d.job, d.party, mtr(d.mm), d.invoiced ? rs(d.total) : '—',
+    d.invoiced ? (d.total !== undefined ? button('Print invoice', () => printInvoice(d)) : pill('completed')) : can('accounting.post') ? button('Invoice', () => action('Invoice', `/api/deliveries/${d.id}/invoice`, [['discount', 'Discount (Rs)', 'text', { number: true }]])) : ''],
+  { actions: newButton('sales.manage', 'New delivery', () => action('New delivery', '/api/deliveries', [idField('jobId', 'Job', o.jobs, j => `${j.no} ${j.fabric}`), ['date', 'Date', 'date'], ['meters', 'Meters', 'text', { number: true }]])) })];
+});
+
+/* ---- supply ---- */
+page('yarn', 'Supply', 'Yarn & inventory', 'box', 'inventory.view', async () => {
+  const o = await options();
+  const lot = x => `${x.code} (${kg(x.g)})`;
+  const newLot = () => action('New yarn lot', '/api/lots', [['code', 'Lot'], ['yarn', 'Yarn type'], ['count', 'Count'], ['owner', 'Owned by', [['mill', t('mill')], ['customer', t('customer')]]], idField('partyId', 'Supplier or owner', o.parties, p => p.name, '—'), ['location', 'Location'], ['reorder', 'Reorder at (kg)', 'text', { number: true }]]);
+  const move = () => action('Stock movement', '/api/moves', [['type', 'Type', values(['receipt', 'issue', 'return'])], ['date', 'Date', 'date'], idField('lotId', 'Lot', o.lots, lot), idField('jobId', 'Job', o.jobs, j => j.no, '—'), ['weight', 'Weight (kg)', 'text', { number: true }], ['cost', 'Purchase cost (Rs, receipt of mill yarn)', 'text', { number: true }], ['ref', 'Slip number'], ['note', 'Note or reason']]);
+  const adjust = () => action('Adjust stock', '/api/adjustments', [['date', 'Date', 'date'], idField('lotId', 'Lot', o.lots, lot), ['weight', 'Weight (kg)', 'text', { number: true }], ['note', 'Note or reason'], ['ref', 'Slip number']]);
+  return [h('div', { class: 'row between' }, h('h1', {}, t('Yarn & inventory')), h('div', { class: 'row' }, newButton('inventory.manage', 'New yarn lot', newLot), newButton('inventory.manage', 'Stock movement', move), can('inventory.adjust') ? button('Adjust stock', adjust, '') : null)),
+    listCard('Lots', 'lots', ['Lot', 'Yarn type', 'Owned by', 'Party', 'Location', 'Balance', 'Value'], l => [l.code, `${l.yarn} ${l.count}`, t(l.owner), l.party || '—', l.location, kg(l.g), rs(l.value)], { query: pending() }),
+    listCard('Stock ledger', 'moves', ['Date', 'Lot', 'Type', 'Job', 'Weight (kg)', 'Value', 'Slip number', 'Reason'], m => [m.date, m.lot, t(m.type), m.job || '—', num(m.g / 1000), rs(m.value_paisa), m.ref, m.note])];
+});
+
+/* ---- production ---- */
+async function newJob() {
+  const o = await options();
+  action('New job', '/api/jobs', [idField('partyId', 'Party', o.parties, p => p.name), ['fabric', 'Fabric'], ['planned', 'Planned meters', 'text', { number: true }], ['requiredYarn', 'Required yarn (kg)', 'text', { number: true }], ['rate', 'Rate per meter (Rs)', 'text', { number: true }], ['estimatedCost', 'Estimated cost (Rs)', 'text', { number: true }], ['due', 'Delivery date', 'date']]);
+}
+page('jobs', 'Production', 'Job work', 'brief', 'jobs.view', async () => {
+  const status = (j, to) => api(`/api/jobs/${j.id}/status`, { method: 'POST', body: { status: to } }).then(() => { state.options = null; render(); }, e => toast(e.message));
+  const acts = j => h('div', { class: 'row' },
+    can('jobs.approve') && j.status === 'draft' ? button('Approve', () => status(j, 'approved')) : null,
+    can('jobs.approve') && ['draft', 'approved'].includes(j.status) ? button('Cancel', () => status(j, 'cancelled')) : null,
+    can('jobs.approve') && j.status === 'in_progress' ? button('Complete', () => status(j, 'completed')) : null,
+    can('jobs.approve') && j.status === 'completed' ? button('Reopen', () => status(j, 'in_progress')) : null,
+    can('accounting.post') && ['approved', 'in_progress', 'completed'].includes(j.status) ? button('Add expense', () => action('Add expense', '/api/expenses', [['date', 'Date', 'date'], ['category', 'Category', values(['Electricity', 'Overhead', 'Processing', 'Other'])], ['amount', 'Amount (Rs)', 'text', { number: true }], ['account', 'Paid from', ACCOUNTS()], ['note', 'Note or reason']], { body: v => ({ ...v, jobId: j.id }) })) : null);
+  return [h('h1', {}, t('Job work')), listCard('Job work', 'jobs', ['Job', 'Party', 'Fabric', 'Planned meters', 'Accepted', 'Delivery date', 'Status', ''], j => [j.no, j.party, j.fabric, mtr(j.planned_mm), mtr(j.produced_mm - j.rejected_mm), j.due, pill(j.status), acts(j)], { actions: newButton('jobs.manage', 'New job', newJob), query: pending() })];
+});
+
+async function productionDialog() {
+  const o = await options();
+  const jobs = o.jobs.filter(j => ['approved', 'in_progress'].includes(j.status));
+  if (!jobs.length || !o.looms.length || !o.workers.length) return toast('Add looms, a worker and an approved job first.');
+  const rows = h('tbody', {});
+  const addRow = () => {
+    const last = rows.lastElementChild;
+    const select = (list, text, label, start) => h('select', { 'aria-label': t(label) }, list.map(x => h('option', { value: x.id, selected: x.id === start }, text(x))));
+    const lastLoom = last ? Number(last.querySelectorAll('select')[0].value) : null;
+    const nextLoom = lastLoom ? o.looms[o.looms.findIndex(l => l.id === lastLoom) + 1]?.id : o.looms[0].id;
+    const number = label => h('input', { inputmode: 'decimal', 'aria-label': t(label), onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); addRow(); } } });
+    const tr = h('tr', {}, h('td', {}, select(o.looms, l => `#${l.no}`, 'Loom', nextLoom)), h('td', {}, select(o.workers, w => w.name, 'Worker', last ? Number(last.querySelectorAll('select')[1].value) : undefined)), h('td', {}, number('Start reading')), h('td', {}, number('End reading')), h('td', {}, number('Meters')), h('td', {}, number('Rejected')), h('td', {}, button('Remove', () => { if (rows.children.length > 1) tr.remove(); })));
+    rows.append(tr);
+    if (last) tr.querySelectorAll('input')[2].focus();
+  };
+  addRow();
+  const grid = h('div', {}, h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Loom', 'Worker', 'Start reading', 'End reading', 'Meters', 'Rejected', ''].map(c => h('th', {}, t(c))))), rows)), button('Add row', addRow), h('p', { class: 'muted' }, t('Enter meters, or both loom readings. Press Enter in a box for the next loom. All rows save together, or none.')));
+  action('Record production', '/api/production', [['date', 'Date', 'date'], ['shift', 'Shift', values(['day', 'night'])], idField('jobId', 'Job', jobs, j => `${j.no} ${j.fabric}`)], { extra: grid, body: v => ({ ...v, rows: [...rows.children].map(tr => { const [loom, worker] = tr.querySelectorAll('select'), [a, b, m, r] = [...tr.querySelectorAll('input')].map(x => x.value.trim()); return { loomId: Number(loom.value), workerId: Number(worker.value), ...(a ? { startReading: a } : {}), ...(b ? { endReading: b } : {}), ...(m ? { meters: m } : {}), ...(r ? { rejected: r } : {}) }; }) }) });
+}
+page('production', 'Production', 'Production', 'factory', 'production.view', async () => [h('h1', {}, t('Production')), listCard('Production', 'production', ['Date', 'Shift', 'Loom', 'Job', 'Worker', 'Meters', 'Rejected', 'Status'], p => [p.date, t(p.shift), '#' + p.loom, p.job, p.worker, mtr(p.mm), mtr(p.rej_mm), p.void_reason ? `${t('cancelled')}: ${p.void_reason}` : can('production.correct') ? button('Cancel entry', () => action('Cancel entry', `/api/production/${p.id}/cancel`, [['reason', 'Reason']])) : t('Recorded')], { actions: newButton('production.record', 'Record production', productionDialog) })]);
+
+page('looms', 'Production', 'Looms', 'grid', 'looms.view', async () => {
+  const d = await api('/api/list/looms?pageSize=100');
+  const all = [...d.items];
+  for (let p = 2; all.length < d.total; p++) all.push(...(await api(`/api/list/looms?pageSize=100&page=${p}`)).items);
+  return [h('div', { class: 'row between' }, h('h1', {}, t('Looms')), newButton('looms.manage', 'Add looms', () => action('Add looms', '/api/looms', [['first', 'First number', 'text', { id: true, number: true }], ['last', 'Last number', 'text', { id: true, number: true }], ['hall', 'Hall'], ['group', 'Group']]))),
+    h('section', { class: 'card' }, h('h2', {}, t('Loom floor')), loomFloor(all, true)),
+    listCard('Status history', 'loomEvents', ['Time', 'Loom', 'Status', 'Reason'], e => [when(e.at), '#' + e.loom, pill(e.status), e.note])];
+});
+
+page('quality', 'Production', 'Quality', 'check', 'jobs.view', async () => {
+  const o = await options();
+  return [h('h1', {}, t('Quality')), listCard('Quality', 'inspections', ['Date', 'Job', 'Grade', 'Result', 'Notes'], i => [i.date, i.job, i.grade, pill(i.result), i.notes], { actions: newButton('quality.record', 'New inspection', () => action('New inspection', '/api/inspections', [idField('jobId', 'Job', o.jobs, j => `${j.no} ${j.fabric}`), ['date', 'Date', 'date'], ['grade', 'Grade'], ['result', 'Result', values(['passed', 'failed'])], ['notes', 'Notes']])) })];
+});
+
+/* ---- people ---- */
+page('workers', 'People', 'Workers', 'person', 'workers.view', async () => [h('h1', {}, t('Workers')), listCard('Workers', 'workers', ['Name', 'Category'], w => [w.name, w.category], { query: pending(), actions: newButton('workers.manage', 'New worker', () => action('New worker', '/api/workers', [['name', 'Name'], ['category', 'Category']])) })]);
+
+page('wages', 'People', 'Wages', 'money', 'wages.view', async () => {
+  const o = await options();
+  const post = (path, body) => api(path, { method: 'POST', body, key: newKey() }).then(() => { toast(t('Saved')); render(); }, e => toast(e.message));
+  const newRate = () => action('New wage rate', '/api/rates', [['rate', 'Rate (Rs per meter)', 'text', { number: true }], ['from', 'From', 'date'], idField('workerId', 'Worker', o.workers, w => w.name, t('All')), idField('loomId', 'Loom', o.looms, l => '#' + l.no, t('All')), idField('jobId', 'Job', o.jobs, j => j.no, t('All')), ['fabric', 'Fabric']]);
+  const newWage = () => action('New statement', '/api/wages', [idField('workerId', 'Worker', o.workers, w => w.name), ['from', 'From', 'date'], ['to', 'To', 'date'], ['kind', 'Adjustment type', values(['deduction', 'bonus'])], ['adjustment', 'Adjustment (Rs)', 'text', { number: true }], ['note', 'Note or reason']]);
+  return [h('h1', {}, t('Wages')),
+    o.rules.payBasis ? null : h('div', { class: 'insight warning' }, t('Choose the payable meters basis in Settings before preparing wages.')),
+    listCard('Wage rates', 'rates', ['Rate (Rs per meter)', 'From', 'Worker', 'Loom', 'Job', 'Fabric', 'Status'], r => [rs(r.paisa), r.from_date, r.worker || t('All'), r.loom || t('All'), r.job || t('All'), r.fabric || t('All'), r.approved_by ? pill('approved') : can('wages.rates_approve') ? button('Approve', () => post(`/api/rates/${r.id}/approve`, {})) : pill('draft')], { actions: newButton('wages.manage', 'New wage rate', newRate) }),
+    listCard('Wage statements', 'wages', ['Worker', 'From', 'To', 'Meters', 'Rate', 'Adjustment (Rs)', 'Total', 'Status', ''], w => [w.worker, w.from_date, w.to_date, `${mtr(w.mm)} (${t(w.basis === 'gross' ? 'All produced meters' : 'Accepted meters only')})`, String(w.rates || '').split(',').map(x => rs(Number(x))).join(', '), rs(w.adj_paisa), rs(w.total_paisa), pill(w.status),
+      h('div', { class: 'row' }, button('Print slip', () => printSlip(w.id).catch(e => toast(e.message))), can('wages.approve') && w.status === 'draft' ? button('Approve', () => post(`/api/wages/${w.id}/approve`, {})) : null,
+        can('accounting.post') && w.status === 'approved' ? button('Mark paid', () => action('Mark paid', `/api/wages/${w.id}/pay`, [['account', 'Paid from', ACCOUNTS()]])) : null,
+        can('wages.approve') && ['draft', 'approved'].includes(w.status) ? button('Cancel', () => action('Cancel', `/api/wages/${w.id}/cancel`, [['reason', 'Reason']])) : null)], { actions: newButton('wages.manage', 'New statement', newWage) })];
+});
+
+/* ---- money ---- */
+page('payments', 'Money', 'Payments', 'money', 'accounting.view', async () => {
+  const o = await options();
+  const pay = () => action('Record payment', '/api/payments', [['direction', 'Direction', [['in', t('customer') + ' → ' + t('in')], ['out', t('supplier') + ' ← ' + t('out')]]], idField('partyId', 'Party', o.parties, p => p.name), ['date', 'Date', 'date'], ['amount', 'Amount (Rs)', 'text', { number: true }], ['account', 'Account', ACCOUNTS()]]);
+  return [h('h1', {}, t('Payments')), listCard('Balances', 'parties', ['Party', 'Receivable', 'Payable'], p => [p.name, rs(p.receivable), rs(p.payable)], { actions: newButton('accounting.post', 'Record payment', pay) }),
+    listCard('Payment history', 'journals', ['Date', 'Details', 'Account', 'Party', 'Debit', 'Credit', ''], l => [l.date, l.memo, l.account_name, l.party || '—', rs(l.debit_paisa), rs(l.credit_paisa), l.source_type === 'payment' && l.party && !l.reversal_of && !l.reversed && can('accounting.post') ? button('Reverse', () => action('Reverse', `/api/payments/${l.source_id}/reverse`, [['reason', 'Reason']])) : l.reversed ? t('cancelled') : ''], { query: 'payment' })];
+});
+
+page('accounting', 'Money', 'Accounting', 'book', 'accounting.view', async () => {
+  const d = await api('/api/statements');
+  const box = (title, pairs) => h('section', { class: 'card w4' }, h('h2', {}, t(title)), tableEl(['Account', 'Amount (Rs)'], pairs.map(([n, v]) => [t(n), rs(v)])));
+  return [h('h1', {}, t('Accounting')),
+    h('div', { class: 'cols' }, box('Profit and loss', [['Income', d.profitAndLoss.income], ['Expenses', d.profitAndLoss.expense], ['Profit', d.profitAndLoss.profit]]), box('Balance sheet', [['Assets', d.balanceSheet.assets], ['Liabilities', d.balanceSheet.liabilities], ['Equity', d.balanceSheet.equity]]),
+      h('section', { class: 'card w4' }, h('h2', {}, t('Integrity checks')), d.checks.map(c => h('div', { class: 'row between' }, h('span', {}, c.name), h('span', { class: 'pill ' + (c.ok ? 'ok' : 'bad') }, c.ok ? 'OK' : 'FAIL'))))),
+    h('section', { class: 'card' }, h('h2', {}, t('Trial balance')), tableEl(['Account', 'Name', 'Debit', 'Credit'], d.accounts.map(a => [a.code, a.name, rs(Math.max(0, a.debit - a.credit)), rs(Math.max(0, a.credit - a.debit))]))),
+    listCard('Journal', 'journals', ['Journal', 'Date', 'Details', 'Account', 'Party', 'Job', 'Debit', 'Credit'], l => [l.journal, l.date, l.memo, `${l.account} ${l.account_name}`, l.party || '—', l.job || '—', rs(l.debit_paisa), rs(l.credit_paisa)])];
+});
+
+page('costing', 'Money', 'Costing', 'scale', 'accounting.view', async () => [h('h1', {}, t('Costing')), h('p', { class: 'muted' }, t('Actual cost = posted yarn, approved wages and job expenses. Margin is shown once a job has invoices.')),
+  listCard('Job costing', 'jobs', ['Job', 'Fabric', 'Estimated cost', 'Actual cost', 'Difference', 'Invoiced income', 'Margin'], j => [j.no, j.fabric, j.est_cost_paisa ? rs(j.est_cost_paisa) : '—', rs(j.cost_paisa), j.est_cost_paisa ? rs(j.cost_paisa - j.est_cost_paisa) : '—', rs(j.income_paisa), j.income_paisa ? `${rs(j.income_paisa - j.cost_paisa)} (${num((j.income_paisa - j.cost_paisa) / j.income_paisa * 100, 1)}%)` : '—'])]);
+
+page('recon', 'Money', 'Reconciliation', 'scale', 'reports.view', async () => {
+  const o = await options(), r = o.rules;
+  return [h('h1', {}, t('Reconciliation')), h('div', { class: 'insight ' + (r.approved ? '' : 'warning') }, r.approved ? `Approved rule: ${r.wasteBp / 100}% of ${r.wasteBase} yarn; ${r.gramsPerM} g per meter; meters include rejected fabric.` : 'No approved wastage rule. Recorded quantities only; jobs cannot be settled.'),
+    listCard('Material reconciliation', 'recons', ['Job', 'Issued', 'Returned', 'Meters', 'Calculated use', 'Difference', 'Allowance', 'Unexplained', 'Status'], x => [x.no, kg(x.issued), kg(x.returned), mtr(x.mm), kg(x.consumed), kg(x.difference), kg(x.allowance), kg(x.unexplained), x.status === 'completed' && r.approved && can('jobs.approve') ? button('Settle', () => action('Settle', `/api/jobs/${x.id}/settle`, [['note', 'Note or reason']])) : pill(x.status)])];
+});
+
+/* ---- system ---- */
+page('reports', 'System', 'Reports', 'chart', 'reports.view', async () => {
+  const out = h('div', { class: 'cols' });
+  const from = h('input', { type: 'date', value: today().slice(0, 8) + '01', 'aria-label': t('From') }), to = h('input', { type: 'date', value: today(), 'aria-label': t('To') });
+  const load = async () => {
+    try {
+      const d = await api(`/api/report?from=${from.value}&to=${to.value}`);
+      out.replaceChildren(...[['By loom', d.byLoom], ['By worker', d.byWorker], ['By job', d.byJob], ['By day', d.byDay]].map(([title, rows]) => h('section', { class: 'card' }, h('div', { class: 'row between' }, h('h2', {}, t(title)), button('Export CSV', () => csvDownload(`${title}.csv`, [['Name', 'Meters', 'Rejected', 'Accepted', 'Entries'], ...rows.map(x => [x.name, x.mm / 1000, x.rej / 1000, (x.mm - x.rej) / 1000, x.entries])]))), rows.length ? tableEl(['Name', 'Meters', 'Rejected', 'Accepted', 'Entries'], rows.map(x => [x.name, mtr(x.mm), mtr(x.rej), mtr(x.mm - x.rej), x.entries])) : h('div', { class: 'empty' }, t('Nothing recorded yet.')))));
+    } catch (e) { toast(e.message); }
+  };
+  await load();
+  return [h('div', { class: 'row between' }, h('h1', {}, t('Reports')), h('div', { class: 'row' }, h('div', {}, from), h('div', {}, to), button('Show', load, 'primary'), button('Print / PDF', () => print(), ''))), out];
+});
+
+page('users', 'System', 'Users & roles', 'users', 'users.view', async () => {
+  const [list, access] = await Promise.all([api('/api/users?pageSize=100'), api('/api/roles')]);
+  const roles = access.roles.filter(r => state.user.isOwner || !r.isOwner).map(r => [r.id, t(r.name)]);
+  const edit = u => {
+    const overrides = u ? h('details', {}, h('summary', {}, t('Permissions')), h('div', { class: 'fields' }, access.permissions.map(p => h('div', {}, h('label', {}, p.code), h('select', { 'data-permission': p.code, 'aria-label': p.code }, [['', 'As role'], ['yes', 'Allow'], ['no', 'Deny']].map(([v, x]) => h('option', { value: v, selected: (Object.hasOwn(u.overrides, p.code) ? (u.overrides[p.code] ? 'yes' : 'no') : '') === v }, x))))))) : null;
+    const fields = [...(u ? [] : [['username', 'Username']]), ['displayName', 'Full name', 'text', { value: u?.displayName }], ['roleId', 'Role', roles, { id: true, value: u?.roleId ?? roles.at(-1)?.[0] }], ...(u ? [['isActive', 'Active', 'checkbox', { value: Boolean(u.isActive) }]] : []), ['password', 'Temporary password', 'password']];
+    action(u ? 'Edit' : 'Add user', u ? `/api/users/${u.id}` : '/api/users', fields, { method: u ? 'PATCH' : 'POST', extra: overrides, body: (v, form) => (u ? { ...v, overrides: Object.fromEntries([...form.querySelectorAll('[data-permission]')].filter(x => x.value).map(x => [x.dataset.permission, x.value === 'yes'])) } : v) });
+  };
+  const roleCard = role => h('details', {}, h('summary', {}, `${t(role.name)} (${role.isOwner ? 'all' : role.permissions.length})`), role.isOwner ? h('p', { class: 'muted' }, t('The owner always has every permission.')) : (() => {
+    const boxes = h('div', { class: 'fields' }, access.permissions.map(p => h('label', {}, h('input', { type: 'checkbox', value: p.code, checked: role.permissions.includes(p.code), disabled: !can('roles.manage') }), ' ' + p.code)));
+    return [boxes, can('roles.manage') ? button('Save', () => api(`/api/roles/${role.id}/permissions`, { method: 'PUT', body: { permissions: [...boxes.querySelectorAll(':checked')].map(x => x.value) } }).then(() => { toast(t('Saved')); render(); }, e => toast(e.message)), 'primary') : null];
+  })());
+  return [h('div', { class: 'row between' }, h('h1', {}, t('Users & roles')), newButton('users.manage', 'Add user', () => edit(null))),
+    h('section', { class: 'card' }, tableEl(['Full name', 'Username', 'Role', 'Status', ''], list.items.map(u => [u.displayName, u.username, t(u.roleName), u.isActive ? t('Active') : t('Inactive'), can('users.manage') && u.id !== state.user.id && (state.user.isOwner || !u.isOwner) ? button('Edit', () => edit(u)) : '']))),
+    h('section', { class: 'card' }, h('h2', {}, t('Permissions')), access.roles.map(roleCard))];
+});
+
+page('audit', 'System', 'Audit log', 'book', 'audit.view', async () => {
+  const body = h('section', { class: 'card' });
+  const load = async p => {
+    const d = await api(`/api/audit?page=${p}`), last = Math.max(1, Math.ceil(d.total / d.pageSize));
+    body.replaceChildren(tableEl(['Time', 'User', 'Action', 'Details'], d.items.map(a => [when(a.occurredAt), a.actor || '—', a.action, a.details ? JSON.stringify(a.details) : ''])), h('div', { class: 'row' }, h('button', { class: 'small', disabled: p <= 1, onclick: () => load(p - 1) }, t('Previous')), `${p} / ${last}`, h('button', { class: 'small', disabled: p >= last, onclick: () => load(p + 1) }, t('Next'))));
+  };
+  await load(1);
+  return [h('h1', {}, t('Audit log')), body];
+});
+
+page('settings', 'System', 'Settings', 'gear', 'settings.view', async () => {
+  const [data, o] = await Promise.all([api('/api/settings'), options()]), r = o.rules;
+  const card = (title, content) => h('section', { class: 'card' }, h('h2', {}, t(title)), content);
+  const general = formBox({ fields: [['company_name', 'Factory name', 'text', { value: data.company_name }], ['default_language', 'Default language', [['en', 'English'], ['ur', 'اردو']], { value: data.default_language }], ['time_zone', 'Time', [['Asia/Karachi', 'Asia/Karachi'], ['UTC', 'UTC']], { value: data.time_zone }]], onSubmit: async v => { await api('/api/settings', { method: 'PATCH', body: v }); toast(t('Saved')); await boot(); } });
+  const rules = formBox({ fields: [['payBasis', 'Wages are paid on', [['', t('Not decided')], ['gross', t('All produced meters')], ['accepted', t('Accepted meters only')]], { value: r.payBasis, keep: true }], ['wasteBase', 'Wastage percentage of', [['', t('Not decided')], ['consumed', t('Consumed yarn')], ['issued', t('Issued yarn')]], { value: r.wasteBase, keep: true }], ['wastePercent', 'Wastage %', 'text', { number: true, value: r.wasteBp === null ? '' : r.wasteBp / 100 }], ['gramsPerMeter', 'Yarn per meter (grams)', 'text', { number: true, value: r.gramsPerM ?? '' }], ['approved', 'Approved by the owner', 'checkbox', { value: r.approved }]],
+    onSubmit: async v => { await api('/api/rules', { method: 'POST', body: v }); state.options = null; toast(t('Saved')); render(); } });
+  const file = h('input', { type: 'file', accept: '.json', 'aria-label': t('Import old LoomBook.html backup') }), result = h('div', {});
+  const run = async dryRun => {
+    try {
+      if (!file.files[0]) return toast('Choose a backup file first.');
+      const report = await api('/api/import', { method: 'POST', body: { data: JSON.parse(await file.files[0].text()), dryRun } });
+      result.replaceChildren(h('p', {}, dryRun ? 'Check passed. Nothing has been saved yet.' : 'Imported.'), tableEl(['Name', 'From', 'To'], report.checks.map(c => [c.name, c.source, c.imported])), ...report.notes.map(n => h('p', { class: 'muted' }, n)));
+      state.options = null;
+    } catch (e) { result.replaceChildren(h('p', { class: 'error' }, e.message)); }
+  };
+  return [h('h1', {}, t('Settings')), can('settings.manage') ? [card('Settings', general), card('Business rules', [h('p', { class: 'muted' }, t('Confirm these with the factory. Changes affect only future calculations.')), rules])] : h('p', { class: 'muted' }, t('You can view but not change settings.')),
+    can('backup.download') ? card('Backup', [h('p', { class: 'muted' }, t('Download a copy of all records and keep it safe: it contains everything, including sign-in data.')), button('Download backup', () => downloadBackup().catch(e => toast(e.message)), 'primary')]) : null,
+    can('data.import') ? card('Import old LoomBook.html backup', [h('p', { class: 'muted' }, t('Keep the original file untouched. Works only on an empty system.')), file, h('div', { class: 'row' }, button('Check only', () => run(true), ''), button('Import', () => run(false), 'primary')), result]) : null];
+});
+
+/* ================= appearance and preferences (this browser only) ================= */
+const UI_DEFAULT = { theme: 'system', accent: '#4f46e5', side: 'navy', bg: 'aurora', density: 'comfortable', corners: 'soft', size: 'normal', motion: 'on', target: 0, widgets: null };
+const loadPersonal = () => { try { return JSON.parse(store.get('lb-ui') || '{}') || {}; } catch { return {}; } };
+let personal = loadPersonal(), ui = { ...UI_DEFAULT, ...personal };
+const mergeUi = () => { ui = { ...UI_DEFAULT, ...(state.settings?.theme || {}), ...personal }; };
+function applyUi() {
+  const root = document.documentElement;
+  root.dataset.theme = ui.theme === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : ui.theme;
+  for (const k of ['side', 'bg', 'density', 'corners', 'size', 'motion']) root.dataset[k] = ui[k];
+  const accent = /^#[0-9a-f]{6}$/i.test(ui.accent) ? ui.accent : UI_DEFAULT.accent;
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(accent.slice(i, i + 2), 16));
+  root.style.setProperty('--primary', root.dataset.theme === 'dark' ? `color-mix(in srgb, ${accent} 68%, #fff)` : accent);
+  if (root.dataset.theme === 'light') root.style.setProperty('--on-primary', (r * .299 + g * .587 + b * .114) > 150 ? '#111827' : '#fff'); else root.style.removeProperty('--on-primary');
+}
+const saveUi = change => { Object.assign(personal, change); store.set('lb-ui', JSON.stringify(personal)); mergeUi(); applyUi(); };
+
+const WIDGETS = [['kpis', 'Key figures'], ['floor', 'Loom floor'], ['insights', 'Insights'], ['trend', 'Production, last 14 days'], ['locations', 'Yarn by location'], ['forecast', 'Finish-date estimates'], ['recons', 'Material reconciliation'], ['costing', 'Job costing'], ['jobs', 'Recent jobs'], ['status', 'Loom status']];
+function widgetPrefs() {
+  const saved = Array.isArray(ui.widgets) ? ui.widgets.filter(w => WIDGETS.some(([id]) => id === w.id)) : [];
+  return [...saved, ...WIDGETS.filter(([id]) => !saved.some(w => w.id === id)).map(([id]) => ({ id, on: true }))];
+}
+
+function customize() {
+  modal('Customize', () => {
+    const box = h('div', {});
+    const draw = () => {
+      const seg = (title, key, list) => h('div', {}, h('label', {}, t(title)), h('div', { class: 'seg' }, list.map(([v, x]) => h('button', { type: 'button', class: 'small', 'aria-pressed': String(ui[key] === v), onclick: () => { saveUi({ [key]: v }); draw(); } }, t(x)))));
+      const swatch = c => { const el = h('button', { type: 'button', 'aria-label': `${t('Accent colour')} ${c}`, 'aria-pressed': String(ui.accent === c), onclick: () => { saveUi({ accent: c }); draw(); } }); el.style.background = c; return el; };
+      const picker = h('input', { type: 'color', value: ui.accent, 'aria-label': t('Custom colour'), onchange: e => { saveUi({ accent: e.target.value }); draw(); } });
+      const widgets = widgetPrefs();
+      const move = (i, by) => { const j = i + by; if (j < 0 || j >= widgets.length) return; [widgets[i], widgets[j]] = [widgets[j], widgets[i]]; saveUi({ widgets }); draw(); };
+      const target = h('input', { inputmode: 'numeric', value: ui.target || '', 'aria-label': t('Daily production target (meters)'), onchange: e => saveUi({ target: Math.max(0, Number(e.target.value) || 0) }) });
+      box.replaceChildren(
+        h('div', { class: 'fields' },
+          seg('Theme', 'theme', [['light', 'Light'], ['dark', 'Dark'], ['system', 'Follow device']]),
+          seg('Sidebar', 'side', [['navy', 'Navy'], ['color', 'Accent'], ['light', 'Light']]),
+          seg('Background', 'bg', [['aurora', 'Aurora'], ['weave', 'Weave'], ['plain', 'Plain']]),
+          seg('Spacing', 'density', [['comfortable', 'Comfortable'], ['compact', 'Compact']]),
+          seg('Corners', 'corners', [['sharp', 'Sharp'], ['soft', 'Soft'], ['round', 'Round']]),
+          seg('Text size', 'size', [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']]),
+          seg('Animation', 'motion', [['on', 'On'], ['off', 'Off']]),
+          h('div', {}, h('label', {}, t('Daily production target (meters)')), target)),
+        h('label', {}, t('Accent colour')), h('div', { class: 'swatches' }, ['#4f46e5', '#0f766e', '#0369a1', '#be123c', '#b45309', '#7c3aed', '#334155'].map(swatch), picker),
+        h('h2', {}, t('Dashboard layout')),
+        ...widgets.map((w, i) => h('div', { class: 'widgetrow' }, h('label', {}, h('input', { type: 'checkbox', checked: w.on, onchange: e => { w.on = e.target.checked; saveUi({ widgets }); } }), t(WIDGETS.find(([id]) => id === w.id)[1])),
+          h('button', { type: 'button', class: 'small', 'aria-label': t('Move up'), disabled: i === 0, onclick: () => move(i, -1) }, '↑'), h('button', { type: 'button', class: 'small', 'aria-label': t('Move down'), disabled: i === widgets.length - 1, onclick: () => move(i, 1) }, '↓'))),
+        h('p', { class: 'muted' }, t('These choices are saved in this browser only.')),
+        h('div', { class: 'row' }, button('Reset', () => { personal = {}; saveUi({}); draw(); }), can('settings.manage') ? button('Use this look for the whole company', () => shareTheme().catch(e => toast(e.message))) : null, button('Done', () => { document.querySelectorAll('dialog').forEach(d => d.remove()); render(); }, 'primary')));
+    };
+    draw();
+    return box;
+  }, 'Close');
+  document.querySelector('dialog').addEventListener('close', () => render());
+}
+
+/* ================= Excel export and printing ================= */
+function xlsxDownload(name, rows) {
+  const esc = v => String(v ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const col = i => (i >= 26 ? col(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + i % 26);
+  const sheet = rows.map((r, y) => `<row r="${y + 1}">` + r.map((v, x) => typeof v === 'number' && Number.isFinite(v) ? `<c r="${col(x)}${y + 1}"><v>${v}</v></c>` : `<c r="${col(x)}${y + 1}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`).join('') + '</row>').join('');
+  const ns = 'http://schemas.openxmlformats.org', head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const files = [
+    ['[Content_Types].xml', `${head}<Types xmlns="${ns}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`],
+    ['_rels/.rels', `${head}<Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="r1" Type="${ns}/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `${head}<workbook xmlns="${ns}/spreadsheetml/2006/main" xmlns:r="${ns}/officeDocument/2006/relationships"><sheets><sheet name="Data" sheetId="1" r:id="r1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `${head}<Relationships xmlns="${ns}/package/2006/relationships"><Relationship Id="r1" Type="${ns}/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`],
+    ['xl/worksheets/sheet1.xml', `${head}<worksheet xmlns="${ns}/spreadsheetml/2006/main"><sheetData>${sheet}</sheetData></worksheet>`]];
+  /* an .xlsx is a zip; entries are stored uncompressed */
+  const crc = bytes => { let c = ~0; for (const b of bytes) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return ~c >>> 0; };
+  const le = (n, size) => Array.from({ length: size }, (_, i) => (n >>> (8 * i)) & 255);
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  for (const [path, text] of files) {
+    const n = enc.encode(path), d = enc.encode(text), meta = [...le(20, 2), ...le(0x800, 2), ...le(0, 2), ...le(0, 2), ...le(33, 2), ...le(crc(d), 4), ...le(d.length, 4), ...le(d.length, 4), ...le(n.length, 2), ...le(0, 2)];
+    const local = new Uint8Array([...le(0x04034b50, 4), ...meta]);
+    central.push(new Uint8Array([...le(0x02014b50, 4), ...le(20, 2), ...meta, ...le(0, 2), ...le(0, 2), ...le(0, 2), ...le(0, 4), ...le(offset, 4)]), n);
+    parts.push(local, n, d); offset += local.length + n.length + d.length;
+  }
+  const size = central.reduce((a, x) => a + x.length, 0);
+  const end = new Uint8Array([...le(0x06054b50, 4), ...le(0, 4), ...le(files.length, 2), ...le(files.length, 2), ...le(size, 4), ...le(offset, 4), ...le(0, 2)]);
+  const url = URL.createObjectURL(new Blob([...parts, ...central, end], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  h('a', { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+/* stored integers become readable units in the sheet */
+function readable(items) {
+  const money = /^(paisa|value|total|receivable|payable|debit|credit|cost|income)$|_paisa$/, meters = /^mm$|_mm$/, weight = /^(g|issued|returned|consumed|difference|allowance|unexplained)$|_g$/;
+  const column = k => money.test(k) ? [100, `${k.replace(/_?paisa$/, '') || 'rate'} (Rs)`] : meters.test(k) ? [1000, `${k.replace(/_?mm$/, '') || 'meters'} (m)`] : weight.test(k) ? [1000, `${k.replace(/_?g$/, '') || 'weight'} (kg)`] : [1, k];
+  const keys = Object.keys(items[0]).filter(k => !/(^|_)id$|_by$|_key$/.test(k) && !items.some(x => x[k] !== null && typeof x[k] === 'object'));
+  const cell = (x, k) => k === 'rates' && x[k] ? String(x[k]).split(',').map(p => Number(p) / 100).join(', ') : typeof x[k] === 'number' ? x[k] / column(k)[0] : x[k] ?? '';
+  return [keys.map(k => column(k)[1]), ...items.map(x => keys.map(k => cell(x, k)))];
+}
+function printSheet(title, lines, cols, rows, totals) {
+  document.getElementById('print').replaceChildren(h('h1', {}, state.settings.companyName || 'LoomBook'), h('h2', {}, t(title)), ...lines.map(x => h('p', {}, x)), tableEl(cols, rows), ...totals.map(x => h('p', {}, h('b', {}, x))), h('p', {}, `${t('Signature')}: ______________________`));
+  document.body.classList.add('printing');
+  addEventListener('afterprint', () => document.body.classList.remove('printing'), { once: true });
+  print();
+}
+const printInvoice = d => printSheet('Invoice', [`${t('Challan')}: ${d.no} · ${t('Date')}: ${d.date}`, `${t('Party')}: ${d.party}`], ['Job', 'Meters', 'Rate', 'Total'], [[d.job, mtr(d.mm), rs(d.rate_paisa), rs(d.total)]], [`${t('Total')}: ${rs(d.total)}`]);
+async function printSlip(id) {
+  const { wage: w, lines } = await api(`/api/wage-slip?id=${id}`);
+  printSheet('Wage slip', [`${t('Worker')}: ${w.worker}`, `${w.from_date} – ${w.to_date} · ${t(w.status)}`], ['Date', 'Shift', 'Loom', 'Job', 'Meters', 'Rate', 'Total'], lines.map(x => [x.date, t(x.shift), '#' + x.loom, x.job, mtr(x.mm), rs(x.rate_paisa), rs(x.amount_paisa)]), [`${t('Adjustment (Rs)')}: ${rs(w.adj_paisa)}`, `${t('Total')}: ${rs(w.total_paisa)}`]);
+}
+
+/* ================= smarter views ================= */
+function briefing(d) {
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: state.settings.timeZone || 'Asia/Karachi' }).format(new Date()));
+  const hello = t(hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening');
+  const facts = [];
+  let share = null;
+  if (d.trend) {
+    const todayMm = d.trend.at(-1).mm - d.trend.at(-1).rej, past = d.trend.slice(0, -1).filter(x => x.mm);
+    const avg = past.length ? past.reduce((a, x) => a + x.mm - x.rej, 0) / past.length : 0;
+    facts.push(`${t('Accepted today')}: ${mtr(todayMm)}${avg ? ` (${t('average of recorded days')}: ${mtr(Math.round(avg / 1000) * 1000)})` : ''}.`);
+    if (ui.target) share = todayMm / 1000 / ui.target;
+  }
+  if (d.looms) facts.push(`${t('Looms not running')}: ${d.looms.filter(l => l.status !== 'running').length}.`);
+  facts.push(`${t('Items needing attention')}: ${d.insights.length}.`);
+  const ring = share === null ? null : s('svg', { class: 'ring', width: 108, height: 108, viewBox: '0 0 36 36', role: 'img', 'aria-label': `${Math.round(share * 100)}% ${t('of target')}` },
+    s('circle', { cx: 18, cy: 18, r: 15.9, fill: 'none', stroke: 'rgba(255,255,255,.18)', 'stroke-width': 3 }),
+    s('circle', { cx: 18, cy: 18, r: 15.9, fill: 'none', stroke: '#34d399', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-dasharray': `${Math.min(100, share * 100)} 100`, transform: 'rotate(-90 18 18)' }),
+    s('text', { x: 18, y: 19, 'text-anchor': 'middle' }, `${Math.round(share * 100)}%`), s('text', { x: 18, y: 25, 'text-anchor': 'middle' }, t('of target')));
+  return h('section', { class: 'hero' }, h('div', { class: 'grow' }, h('h1', {}, `${hello}, ${state.user.displayName}`), h('p', {}, facts.join(' ')), h('p', {}, `${d.date} · ${t('updated')} ${when(d.generatedAt)} · ${t('manually entered records')}`),
+    h('div', { class: 'row' }, newButton('production.record', 'Record production', () => productionDialog()), newButton('jobs.manage', 'New job', () => newJob()), button('Daily report', () => dailyReport(d), ''), button('Customize', customize, ''))), ring);
+}
+const forecastTable = list => list.length ? tableEl(['Job', 'Fabric', 'Remaining', 'Estimated finish', 'Delivery date', 'Status'], list.map(f => [f.no, f.fabric, mtr(f.left), f.finish || t('No recent production'), f.due,
+  h('span', { class: 'pill ' + (!f.finish ? 'warn' : f.finish > f.due ? 'bad' : 'ok') }, t(!f.finish ? 'Unknown' : f.finish > f.due ? 'At risk' : 'On track'))])) : h('div', { class: 'empty' }, t('Nothing recorded yet.'));
+async function loomPanel(l) {
+  const d = can('production.view') ? await api(`/api/loom?id=${l.id}`) : null;
+  modal('Loom', () => h('div', {}, h('h1', {}, `${t('Loom')} #${l.no}`), h('div', { class: 'row' }, pill(l.status), h('span', { class: 'muted' }, `${l.hall} · ${l.job || '—'} · ${l.worker || '—'}`)),
+    d ? [h('p', {}, `${t('Last 30 days')}: ${mtr(d.days.reduce((a, x) => a + x.mm, 0))} · ${t('Rejected')}: ${mtr(d.days.reduce((a, x) => a + x.rej, 0))}`),
+      barChart(d.days.map(x => Number(x.date.slice(8)) % 5 ? '' : x.date.slice(8)), [{ cls: 'c1', values: d.days.map(x => x.mm / 1000) }], 'Meters per day'),
+      d.events.length ? tableEl(['Time', 'Status', 'Reason'], d.events.map(e => [when(e.at), pill(e.status), e.note])) : null] : null,
+    can('looms.manage') ? button('Change status', () => { document.querySelectorAll('dialog').forEach(x => x.remove()); action('Change status', `/api/looms/${l.id}/status`, [['status', 'Status', values(['running', 'idle', 'maintenance']), { value: l.status }], ['note', 'Note or reason']]); }, 'primary') : null), 'Close');
+}
+page('performance', 'Overview', 'Performance', 'chart', 'reports.view', async () => {
+  const d = await api('/api/analytics');
+  const rank = (title, list) => h('section', { class: 'card' }, h('h2', {}, t(title)), list.length ? tableEl(['Rank', 'Name', 'Accepted', 'Rejected', 'Days', ''], list.slice(0, 10).map((x, i) => {
+    const max = Math.max(1, list[0].mm - list[0].rej);
+    return [i + 1, x.name, mtr(x.mm - x.rej), `${num(x.mm ? x.rej / x.mm * 100 : 0, 1)}%`, x.days, s('svg', { class: 'progress', viewBox: '0 0 100 8', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, s('rect', { class: 'track', width: 100, height: 8, rx: 4 }), s('rect', { class: 'bar', width: (x.mm - x.rej) / max * 100, height: 8, rx: 4 }))];
+  })) : h('div', { class: 'empty' }, t('Nothing recorded yet.')));
+  return [h('h1', {}, t('Performance')), h('p', { class: 'muted' }, `${t('Since')} ${d.since}. ${t('Output depends on fabric and job, so compare with care.')}`),
+    h('section', { class: 'card' }, h('h2', {}, t('Finish-date estimates')), h('p', { class: 'muted' }, t('Estimate from the last 7 days of production.')), forecastTable(d.forecasts)),
+    rank('Top workers', d.workers), rank('Top looms', d.looms)];
+});
+
+/* keyboard: g then a letter opens a page; ? shows the list */
+const GO = { d: 'dashboard', p: 'production', y: 'yarn', j: 'jobs', l: 'looms', w: 'wages', r: 'reports', a: 'accounting' };
+let goAt = 0;
+addEventListener('keydown', e => {
+  if (!state.user || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog') || e.target.closest?.('input,select,textarea')) return;
+  if (e.key === '?') return void modal('Keyboard shortcuts', () => tableEl(['Keys', 'Opens'], [['Ctrl K', t('Search')], ...Object.entries(GO).map(([k, id]) => [`g ${k}`, t(PAGES[id].title)])]), 'Close');
+  if (e.key === 'g') goAt = Date.now();
+  else if (Date.now() - goAt < 1500 && Object.hasOwn(GO, e.key)) { goAt = 0; location.hash = GO[e.key]; }
+});
+
+/* ================= purchases, attendance, maintenance, company ================= */
+page('purchases', 'Supply', 'Purchase orders', 'truck', 'inventory.view', async () => {
+  const o = await options();
+  const add = () => action('New purchase order', '/api/orders', [idField('partyId', 'Supplier', o.parties.filter(p => ['supplier', 'both'].includes(p.type)), p => p.name), ['date', 'Date', 'date', { value: today() }], ['yarn', 'Yarn'], ['count', 'Count'], ['weight', 'Weight (kg)', 'text', { number: true }], ['rate', 'Rate (Rs per kg)', 'text', { number: true }], ['expected', 'Expected date', 'date'], ['note', 'Note']]);
+  const receive = x => action('Receive yarn', `/api/orders/${x.id}/receive`, [idField('lotId', 'Lot', o.lots, l => l.code), ['weight', 'Weight (kg)', 'text', { number: true, value: x.due_g / 1000 }], ['date', 'Date', 'date', { value: today() }], ['ref', 'Slip number']]);
+  return [h('h1', {}, t('Purchase orders')), h('p', { class: 'muted' }, t('Create the yarn lot first, with the same supplier. Receiving adds stock and records what you owe.')),
+    listCard('Purchase orders', 'orders', ['No', 'Date', 'Supplier', 'Yarn', 'Ordered', 'Received', 'Rate', 'Expected date', 'Status', ''], x => [x.no, x.date, x.party, `${x.yarn} ${x.count}`, kg(x.ordered_g), kg(x.received_g), rs(x.rate_paisa), x.expected, pill(x.status),
+      x.status === 'open' && can('inventory.manage') ? h('div', { class: 'row' }, button('Receive yarn', () => receive(x)), button('Close order', () => action('Close order', `/api/orders/${x.id}/close`, [['reason', 'Reason']]))) : null], { actions: newButton('inventory.manage', 'New purchase order', add) })];
+});
+
+page('maintenance', 'Production', 'Maintenance', 'gear', 'looms.view', async () => {
+  const o = await options();
+  const add = () => action('New maintenance task', '/api/maintenance', [idField('loomId', 'Loom', o.looms, l => '#' + l.no), ['title', 'Work needed'], ['due', 'Due date', 'date', { value: today() }], ['repeatDays', 'Repeat every (days)', 'text', { id: true, number: true }]]);
+  const done = m => action('Mark as done', `/api/maintenance/${m.id}/done`, [['date', 'Date', 'date', { value: today() }], ['cost', 'Cost (Rs)', 'text', { number: true }], ['note', 'Note']]);
+  return [h('h1', {}, t('Maintenance')), h('p', { class: 'muted' }, t('Cost entered here is for your reference. Record the payment under Costing to include it in accounts.')),
+    listCard('Maintenance', 'maintenance', ['Loom', 'Work needed', 'Due date', 'Done on', 'Cost', 'Status', ''], m => [`#${m.loom}`, m.title, m.due, m.done_on || '—', m.cost_paisa === null ? '—' : rs(m.cost_paisa),
+      h('span', { class: 'pill ' + (m.done_on ? 'ok' : m.due < today() ? 'bad' : 'warn') }, t(m.done_on ? 'Done' : m.due < today() ? 'Overdue' : 'Planned')),
+      !m.done_on && can('looms.manage') ? button('Mark as done', () => done(m)) : null], { actions: newButton('looms.manage', 'New maintenance task', add) })];
+});
+
+let attendanceDate = '';
+page('attendance', 'People', 'Attendance', 'check', 'workers.view', async () => {
+  const date = attendanceDate || today(), rows = await api(`/api/attendance?date=${date}`), edit = can('workers.manage');
+  const selects = rows.map(w => h('select', { 'aria-label': w.name, disabled: !edit }, [['', 'Not marked'], ['present', 'Present'], ['absent', 'Absent'], ['half', 'Half day'], ['leave', 'Leave']].map(([v, x]) => h('option', { value: v, selected: (w.status || '') === v }, t(x)))));
+  const pick = h('input', { type: 'date', value: date, max: today(), 'aria-label': t('Date'), onchange: e => { attendanceDate = e.target.value; render(); } });
+  const save = async () => {
+    const marked = rows.map((w, i) => ({ workerId: w.id, status: selects[i].value })).filter(x => x.status);
+    if (!marked.length) return toast(t('Nothing to save.'));
+    try { await api('/api/attendance', { method: 'POST', body: { date, rows: marked }, key: newKey() }); toast(t('Saved')); render(); } catch (e) { toast(e.message); }
+  };
+  const count = st => rows.filter(w => w.status === st).length;
+  return [h('h1', {}, t('Attendance')), h('p', { class: 'muted' }, `${t('Present')}: ${count('present')} · ${t('Absent')}: ${count('absent')} · ${t('Half day')}: ${count('half')} · ${t('Leave')}: ${count('leave')}`),
+    h('section', { class: 'card' }, h('div', { class: 'row' }, h('div', {}, pick), edit ? [button('All present', () => selects.forEach(x => { x.value = 'present'; })), button('Save', save, 'primary')] : null),
+      rows.length ? tableEl(['Name', 'Category', 'Status', 'Present this month', 'Absent this month'], rows.map((w, i) => [w.name, w.category, selects[i], w.present, w.absent])) : h('div', { class: 'empty' }, t('Nothing recorded yet.')))];
+});
+
+async function shareTheme() {
+  const tagline = prompt(t('Line shown on the sign-in screen (optional)'), state.settings.theme?.tagline || '');
+  if (tagline === null) return;
+  const body = Object.fromEntries(['accent', 'theme', 'side', 'bg', 'density', 'corners'].map(k => [k, ui[k]]));
+  state.settings.theme = await api('/api/theme', { method: 'POST', body: { ...body, ...(tagline.trim() ? { tagline: tagline.trim() } : {}) }, key: newKey() });
+  toast(t('Saved'));
+}
+
+async function downloadBackup() {
+  const { name, data } = await api('/api/backup');
+  const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(data), c => c.charCodeAt(0))], { type: 'application/octet-stream' }));
+  h('a', { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function dailyReport(d) {
+  const lines = [`${state.settings.companyName || 'LoomBook'} — ${t('Daily report')} ${d.date}`];
+  if (d.trend) { const x = d.trend.at(-1); lines.push(`${t('Daily production')}: ${mtr(x.mm)} (${t('Rejected')}: ${mtr(x.rej)})`); }
+  if (d.looms) lines.push(`${t('Active looms')}: ${d.looms.filter(l => l.status === 'running').length} / ${d.looms.length}`);
+  if (d.yarn) lines.push(`${t('In stock')}: ${kg(d.yarn.stockG)}`);
+  if (d.money) lines.push(`${t('Receivable')}: ${rs(d.money.receivable)}`, `${t('Payable')}: ${rs(d.money.payable)}`, `${t('Wages payable')}: ${rs(d.money.wages)}`);
+  if (d.insights.length) lines.push('', `${t('Items needing attention')}:`, ...d.insights.map(x => `• ${x.title}`));
+  const text = lines.join('\n');
+  modal('Daily report', () => {
+    const area = h('textarea', { rows: 14, readonly: true, 'aria-label': t('Daily report'), dir: 'auto' }, text);
+    return h('div', {}, area, h('p', { class: 'muted' }, t('WhatsApp opens with this text; you choose who receives it.')), h('div', { class: 'row' },
+      button('Copy', () => { area.select(); (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).catch(() => document.execCommand('copy')).finally(() => toast(t('Copied'))); }, 'primary'),
+      h('a', { href: `https://wa.me/?text=${encodeURIComponent(text)}`, target: '_blank', rel: 'noopener noreferrer' }, 'WhatsApp'),
+      button('Print', () => printSheet('Daily report', lines.slice(1), ['Job', 'Progress'], (d.jobs || []).map(j => [j.no, `${Math.round(j.planned_mm ? (j.produced_mm || 0) / j.planned_mm * 100 : 0)}%`]), []))));
+  }, 'Close');
+}
+
+function statusDonut(looms) {
+  let start = 0;
+  const parts = [['running', 'run'], ['idle', 'idl'], ['maintenance', 'mnt']].map(([st, cls]) => ({ st, cls, n: looms.filter(l => l.status === st).length }));
+  return h('div', { class: 'donut' }, s('svg', { width: 150, height: 150, viewBox: '0 0 36 36', role: 'img', 'aria-label': t('Loom status') },
+    parts.map(p => { const share = looms.length ? p.n / looms.length * 100 : 0, c = s('circle', { class: p.cls, cx: 18, cy: 18, r: 15.9, fill: 'none', 'stroke-width': 3.6, 'stroke-dasharray': `${share} ${100 - share}`, 'stroke-dashoffset': -start, transform: 'rotate(-90 18 18)' }); start += share; return c; }),
+    s('text', { x: 18, y: 20, 'text-anchor': 'middle' }, looms.length)), h('div', {}, parts.map(p => h('p', {}, pill(p.st), ` ${p.n}`))));
+}
+
+/* ================= shell ================= */
+let pendingQuery = '';
+const pending = () => { const q = pendingQuery; pendingQuery = ''; return q; };
+const allowed = () => Object.entries(PAGES).filter(([, p]) => can(p.perm));
+let run = 0;
+
+function palette() {
+  if (!state.user || document.querySelector('dialog')) return;
+  modal('Search', close => {
+    const results = h('div', {}), input = h('input', { type: 'search', 'aria-label': t('Search'), placeholder: t('Search') });
+    const item = (label, fn) => h('button', { type: 'button', class: 'grow', onclick: () => { close(); fn(); } }, label);
+    const actions = [['Customize', 'dashboard.view', customize], ['Record production', 'production.record', productionDialog], ['New job', 'jobs.manage', newJob], ['New party', 'parties.manage', newParty]];
+    let n = 0;
+    const draw = async () => {
+      const q = input.value.trim(), ticket = ++n;
+      const found = q ? await api(`/api/search?q=${encodeURIComponent(q)}`).catch(() => []) : [];
+      if (ticket !== n) return;
+      const match = x => t(x).toLowerCase().includes(q.toLowerCase());
+      results.replaceChildren(...[...found.map(f => item(`${f.label} (${f.type})`, () => { pendingQuery = f.q; if (location.hash === '#' + f.page) render(); else location.hash = f.page; })),
+        ...actions.filter(([l, p]) => can(p) && match(l)).map(([l, , fn]) => item('+ ' + t(l), fn)),
+        ...allowed().filter(([, p]) => match(p.title)).map(([id, p]) => item(t(p.title), () => { location.hash = id; }))].map(b => h('div', { class: 'row' }, b)));
+    };
+    input.addEventListener('input', draw);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); results.querySelector('button')?.click(); } });
+    draw();
+    return h('div', {}, input, results);
+  });
+}
+
+const shell = { main: null };
+function frame(id) {
+  const pages = allowed(), current = PAGES[id];
+  const root = h('div', { class: 'shell' + (store.get('lb-collapsed') ? ' collapsed' : '') });
+  const groups = [...new Set(pages.map(([, p]) => p.group))];
+  const bell = h('button', { type: 'button', 'aria-label': t('Notifications'), onclick: () => { location.hash = 'insights'; } }, icon('bell'));
+  api('/api/insights').then(list => { if (list.length) bell.append(h('span', { class: 'badge-count' }, list.length)); }, () => {});
+  shell.main = h('main', { id: 'main', tabindex: '-1' }, h('div', { class: 'skeleton' }), h('div', { class: 'skeleton' }));
+  root.append(
+    h('aside', {}, h('div', { class: 'brand' }, logo(), h('span', {}, 'LoomBook', h('small', {}, state.settings.companyName))),
+      h('nav', { 'aria-label': t('Menu') }, groups.map(g => [h('div', { class: 'group' }, t(g)), pages.filter(([, p]) => p.group === g).map(([key, p]) => h('a', { href: '#' + key, title: t(p.title), 'aria-current': key === id ? 'page' : null }, icon(p.icon), h('span', { class: 'label' }, t(p.title))))]))),
+    h('div', {}, h('header', {},
+      h('button', { type: 'button', class: 'menu', 'aria-label': t('Menu'), onclick: () => root.classList.toggle('open') }, icon('menu')),
+      h('button', { type: 'button', class: 'collapse', 'aria-label': t('Menu'), onclick: () => { root.classList.toggle('collapsed'); store.set('lb-collapsed', root.classList.contains('collapsed') ? '1' : ''); } }, icon('menu')),
+      h('span', { class: 'crumbs' }, t(current.group), ' / ', h('b', {}, t(current.title))), h('span', { class: 'grow' }),
+      h('button', { type: 'button', class: 'searchbtn', onclick: palette }, h('span', { class: 'row' }, icon('search'), t('Search')), h('kbd', {}, 'Ctrl K')),
+      can('dashboard.view') ? bell : null,
+      h('button', { type: 'button', onclick: () => { lang = lang === 'en' ? 'ur' : 'en'; store.set('lb-lang', lang); render(); } }, lang === 'en' ? 'اردو' : 'EN'),
+      h('button', { type: 'button', onclick: customize, 'aria-label': t('Customize') }, icon('gear'), h('span', { class: 'wide' }, t('Customize'))),
+      h('button', { type: 'button', 'aria-label': state.user.displayName, onclick: () => account() }, icon('person'), h('span', { class: 'wide' }, state.user.displayName)),
+      h('button', { type: 'button', onclick: () => api('/api/auth/logout', { method: 'POST' }).then(boot, e => toast(e.message)) }, t('Sign out'))),
+    shell.main));
+  document.getElementById('app').replaceChildren(h('button', { class: 'skip', onclick: () => shell.main.focus() }, t('Skip to content')), root);
+}
+const passwordForm = () => formBox({ fields: [['currentPassword', 'Current password', 'password', { auto: 'current-password' }], ['newPassword', 'New password', 'password']], onSubmit: async v => { await api('/api/auth/password', { method: 'POST', body: v }); document.querySelectorAll('dialog').forEach(d => d.remove()); toast(t('Saved')); await boot(); } });
+const account = () => modal('Change password', () => h('div', {}, h('p', { class: 'muted' }, `${state.user.displayName} · ${t(state.user.roleName)}`), passwordForm()));
+
+function weaveArt() {
+  const lines = [];
+  for (let i = 0; i < 14; i++) {
+    lines.push(s('path', { class: 'warp', d: `M${20 + i * 26} 0V380` }), s('path', { class: 'weft', d: `M0 ${20 + i * 26}H380`, 'stroke-dasharray': '26 26', 'stroke-dashoffset': (i % 2) * 26 }));
+  }
+  return s('svg', { class: 'weaveart', viewBox: '0 0 380 380', 'aria-hidden': 'true' }, lines);
+}
+function authScreen(title, content) {
+  document.getElementById('app').replaceChildren(h('main', { class: 'auth' },
+    h('section', { class: 'authart' }, h('div', { class: 'row' }, logo(), h('b', {}, 'LoomBook')), h('h1', {}, state.settings?.companyName || t('Textile Business Platform')),
+      h('p', {}, state.settings?.theme?.tagline || t('Yarn, looms, wages and money in one place.')), weaveArt()),
+    h('section', { class: 'card authform' }, h('div', { class: 'row between' }, h('h2', {}, t(title)), button(lang === 'en' ? 'اردو' : 'English', () => { lang = lang === 'en' ? 'ur' : 'en'; store.set('lb-lang', lang); render(); })), content)));
+}
+
+async function render() {
+  const ticket = ++run;
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr';
+  document.querySelectorAll('dialog').forEach(d => d.remove());
+  if (!state.user) {
+    if (state.needsSetup) return authScreen('Create owner account', formBox({ fields: [['setupToken', 'Setup code'], ['companyName', 'Factory name'], ['displayName', 'Full name'], ['username', 'Username'], ['password', 'Password', 'password']], submit: 'Create owner account', onSubmit: async v => { await api('/api/auth/setup', { method: 'POST', body: v }); await boot(); } }));
+    return authScreen('Sign in', formBox({ fields: [['username', 'Username', 'text', { auto: 'username' }], ['password', 'Password', 'password', { auto: 'current-password' }]], submit: 'Sign in', onSubmit: async v => { await api('/api/auth/login', { method: 'POST', body: v }); await boot(); } }));
+  }
+  if (state.user.mustChangePassword) return authScreen('Change password', passwordForm());
+  const wanted = location.hash.slice(1);
+  const id = Object.hasOwn(PAGES, wanted) && can(PAGES[wanted].perm) ? wanted : allowed()[0]?.[0];
+  if (!id) return authScreen('Change password', h('p', {}, 'Your account has no screens assigned. Ask the owner.'));
+  frame(id);
+  const main = shell.main;
+  try {
+    const content = await PAGES[id].render();
+    if (ticket === run) main.replaceChildren(...[content].flat(3).filter(Boolean));
+  } catch (e) {
+    if (ticket === run) main.replaceChildren(h('p', { class: 'error', role: 'alert' }, e.message), button('Try again', render, ''));
+  }
+}
+
+async function boot() {
+  const session = await api('/api/auth/session');
+  Object.assign(state, { user: session.user, perms: new Set(session.permissions || []), csrf: session.csrfToken || '', settings: session.settings, needsSetup: session.needsSetup, options: null });
+  mergeUi(); applyUi();
+  if (!store.get('lb-lang')) lang = session.settings.defaultLanguage === 'ur' ? 'ur' : 'en';
+  await render();
+}
+
+if (!store.get('lb-ui') && store.get('lb-theme')) { personal.theme = store.get('lb-theme'); mergeUi(); }
+applyUi();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyUi);
+addEventListener('hashchange', () => { if (state.user) render(); });
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette(); } });
+if (location.protocol === 'file:') {
+  authScreen('Start the server first', h('div', {}, h('p', {}, 'This screen is the interface of the LoomBook server. It cannot store data when opened as a file.'), h('p', {}, '1. Unzip LoomBook-Platform.zip'), h('p', {}, '2. Windows: double-click start.bat. Other systems: run sh start.sh'), h('p', {}, '3. The browser opens at http://127.0.0.1:3000')));
+} else {
+  boot().catch(e => authScreen('Sign in', h('p', { class: 'error' }, e.message)));
+}
+</script>
+</body>
+</html>

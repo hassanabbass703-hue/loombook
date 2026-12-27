@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoomBook ERP (browser demo)</title>
+<style>
+:root{--bg:#faf7f0;--card:#fff;--text:#1d1b2e;--muted:#5b5872;--line:#e3ddd0;--pri:#312e81;--onpri:#fff;--acc:#b45309;--bad:#b91c1c;--ok:#166534;font:16px/1.5 system-ui,"Segoe UI",sans-serif;color-scheme:light}
+:root[data-theme=dark]{--bg:#12111c;--card:#1c1a2b;--text:#eeecf7;--muted:#aeaac6;--line:#34314a;--pri:#a5b4fc;--onpri:#17153a;--acc:#fbbf24;--bad:#fca5a5;--ok:#86efac;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text)}
+.weave{height:6px;background:repeating-linear-gradient(90deg,#312e81 0 14px,#f59e0b 14px 20px,#4f46e5 20px 34px,#f59e0b 34px 36px)}
+header{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;align-items:center;padding:.6rem 1rem;background:var(--card);border-bottom:1px solid var(--line)}
+nav{display:flex;flex-wrap:wrap;gap:.25rem;padding:.5rem 1rem;background:var(--card);border-bottom:1px solid var(--line)}
+nav a{padding:.35rem .7rem;border-radius:8px;color:inherit;text-decoration:none}
+nav a[aria-current]{background:var(--pri);color:var(--onpri)}
+main{padding:1rem;max-width:1300px;margin:auto}
+h1{font-size:1.4rem;margin:.2rem 0 1rem}h2{font-size:1.05rem;margin:0 0 .6rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;margin-bottom:1rem;min-width:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1rem}.cards .card{margin:0}
+.big{font-size:1.7rem;font-weight:700;color:var(--acc)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.7rem;align-items:end}
+label{display:block;font-size:.85rem;font-weight:600}
+input,select,button{font:inherit;color:inherit;min-height:40px;border-radius:8px;border:1px solid var(--muted);background:var(--card);padding:.35rem .6rem}
+input,select{width:100%}
+button{cursor:pointer;border-color:var(--line)}
+button.pri{background:var(--pri);color:var(--onpri);border-color:var(--pri);font-weight:600}
+:focus-visible{outline:3px solid #d97706;outline-offset:2px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{text-align:start;padding:.45rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.8rem;color:var(--muted)}
+.muted{color:var(--muted)}.bad{color:var(--bad)}.ok{color:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.note{border-inline-start:4px solid var(--acc)}
+.floor{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:.5rem}
+.loom{border:2px solid var(--line);border-radius:8px;padding:.45rem;font-size:.85rem}.loom.running{border-color:var(--ok)}.loom.stopped{border-color:var(--bad)}.loom.maintenance{border-color:var(--acc)}
+#msg{position:fixed;inset-inline:1rem;bottom:1rem;text-align:center;pointer-events:none}
+#msg span{display:inline-block;background:var(--text);color:var(--bg);padding:.55rem 1rem;border-radius:8px}
+@media print{header,nav,.form,button,#msg,.weave{display:none!important}body{background:#fff;color:#000}}
+@media(max-width:600px){main{padding:.7rem}nav{flex-wrap:nowrap;overflow-x:auto}nav a{white-space:nowrap}}
+</style>
+</head>
+<body>
+<div class="weave"></div>
+<header id="head"></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<div id="msg" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+const KEY = 'loombook-demo-v1';
+const empty = () => ({ v: 1, demo: false, company: '', parties: [], lots: [], moves: [], looms: [], workers: [], jobs: [], prod: [], rates: [], wages: [], recons: [], audit: [], seq: {}, rules: { payBasis: '', wasteBase: '', wastePct: '', gramsPerM: '', approved: false } });
+const isData = d => d && d.v === 1 && d.rules && d.seq && Object.entries(empty()).every(([k, v]) => !Array.isArray(v) || (Array.isArray(d[k]) && d[k].every(x => x && typeof x === 'object')));
+let storageProblem = '';
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (!raw) return empty(); const d = JSON.parse(raw); if (isData(d)) return d; storageProblem = 'Saved data is damaged. It has not been overwritten.'; }
+  catch { storageProblem = 'This browser cannot read saved data.'; }
+  return empty();
+}
+let db = load();
+
+/* ---------- language ---------- */
+const UR = { Dashboard:'ڈیش بورڈ', Parties:'پارٹیاں', 'Yarn stock':'دھاگے کا اسٹاک', Looms:'لومز', Jobs:'جاب ورک', Production:'پیداوار', Workers:'ورکرز', Wages:'اجرت', Reconciliation:'مال کا حساب', Reports:'رپورٹیں', Settings:'ترتیبات', 'Audit log':'آڈٹ لاگ',
+ Save:'محفوظ کریں', Name:'نام', Phone:'فون', Type:'قسم', Date:'تاریخ', Loom:'لوم', Job:'جاب', Worker:'ورکر', Meters:'میٹر', Rejected:'مسترد', Accepted:'منظور', Shift:'شفٹ', Status:'حالت', Hall:'ہال', Group:'گروپ', Lot:'لاٹ', 'Weight (kg)':'وزن (کلو)', Rate:'ریٹ', Amount:'رقم', From:'سے', To:'تک', Party:'پارٹی', Fabric:'کپڑا', 'Planned meters':'مطلوبہ میٹر', Balance:'باقی', Reason:'وجہ', Cancel:'منسوخ', Approve:'منظور کریں', 'Mark paid':'ادا شدہ', 'Today\'s production':'آج کی پیداوار', 'Running looms':'چلتی لومز', 'Stopped looms':'بند لومز', 'Low stock lots':'کم اسٹاک', 'Unpaid wages':'واجب الادا اجرت', Saved:'محفوظ ہو گیا' };
+let lang = 'en', theme = 'light';
+try { lang = localStorage.getItem('lb-lang') || 'en'; theme = localStorage.getItem('lb-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch {}
+const t = s => (lang === 'ur' && Object.hasOwn(UR, s) ? UR[s] : s);
+const prefer = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+/* ---------- helpers ---------- */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat(2).filter(x => x !== null && x !== undefined && x !== false));
+  return el;
+}
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date());
+const uid = (d, k) => { d.seq[k] = (d.seq[k] || 0) + 1; return d.seq[k]; };
+const by = (list, id) => list.find(x => x.id === Number(id));
+const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
+function fail(m) { throw new Error(m); }
+/* Exact decimal text to integer: scaled('1.25', 3) = 1250 */
+function scaled(text, places, label, { zero = false } = {}) {
+  const m = String(text).trim().match(/^(\d{1,10})(?:\.(\d*))?$/);
+  if (!m || (m[2] || '').length > places) fail(`${label}: enter a positive number with up to ${places} decimals.`);
+  const n = Number(m[1]) * 10 ** places + Number((m[2] || '').padEnd(places, '0') || 0);
+  if (!zero && n === 0) fail(`${label} must be more than zero.`);
+  if (!Number.isSafeInteger(n)) fail(`${label} is too large.`);
+  return n;
+}
+const dec = (n, p, show = p) => (n / 10 ** p).toLocaleString('en-PK', { minimumFractionDigits: show, maximumFractionDigits: p });
+const kg = g => dec(g, 3, 0) + ' kg', mtr = mm => dec(mm, 3, 0) + ' m', rs = p => 'Rs ' + dec(p, 2, 2);
+const validDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && s <= today() || fail('Choose a valid date that is not in the future.');
+function say(m) { const box = document.getElementById('msg'); box.replaceChildren(h('span', {}, m)); clearTimeout(say.timer); say.timer = setTimeout(() => box.replaceChildren(), 5000); }
+
+/* All changes go through here: applied to a copy, kept only if every check and the save succeed. */
+function commit(action, change) {
+  try {
+    if (storageProblem) fail(storageProblem);
+    const latest = load();
+    if (storageProblem) fail(storageProblem);
+    const d = structuredClone(latest);
+    const detail = change(d) || '';
+    d.audit.push({ id: uid(d, 'audit'), at: new Date().toISOString(), action, detail });
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { fail('Not saved: browser storage is full or blocked.'); }
+    db = d; render(); say(t('Saved'));
+    return true;
+  } catch (e) { say(e.message); return false; }
+}
+
+/* ---------- UI pieces ---------- */
+let fid = 0;
+function field(name, label, { type = 'text', value = '', options, required = true } = {}) {
+  const id = 'f' + (++fid);
+  const input = options
+    ? h('select', { id, name, required }, options.map(([v, l]) => h('option', { value: v, selected: String(v) === String(value) }, l)))
+    : h('input', { id, name, type, value, required, inputmode: type === 'number' ? 'decimal' : null, step: type === 'number' ? 'any' : null });
+  return h('div', {}, h('label', { for: id }, t(label)), input);
+}
+function form(title, fields, onSubmit, button = 'Save') {
+  return h('section', { class: 'card' }, h('h2', {}, title), h('form', { class: 'form', onsubmit: e => { e.preventDefault(); onSubmit(Object.fromEntries(new FormData(e.target))); } }, fields, h('button', { class: 'pri' }, t(button))));
+}
+const pages = {};
+function table(title, heads, rows) {
+  const size = 50, last = Math.max(1, Math.ceil(rows.length / size));
+  const page = Math.min(pages[title] || 1, last);
+  const go = n => { pages[title] = n; render(); };
+  return h('section', { class: 'card' }, h('h2', {}, title),
+    rows.length ? h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map(x => h('th', {}, t(x))))), h('tbody', {}, rows.slice((page - 1) * size, page * size).map(r => h('tr', {}, r.map(c => h('td', {}, c))))))) : h('p', { class: 'muted' }, 'Nothing recorded yet.'),
+    last > 1 ? h('div', { class: 'row' }, h('button', { onclick: () => go(Math.max(1, page - 1)) }, '‹'), `${page} / ${last}`, h('button', { onclick: () => go(Math.min(last, page + 1)) }, '›')) : null);
+}
+const act = (label, fn) => h('button', { type: 'button', onclick: fn }, t(label));
+const ask = what => { const r = prompt(what + '\n' + t('Reason') + ':'); return r && r.trim(); };
+const options = (list, label, blank) => [...(blank ? [['', blank]] : []), ...list.map(x => [x.id, label(x)])];
+const nameOf = (list, id, f = x => x.name) => { const x = by(list, id); return x ? f(x) : '—'; };
+const loomName = id => nameOf(db.looms, id, x => 'Loom ' + x.no), jobName = id => nameOf(db.jobs, id, x => x.no), workerName = id => nameOf(db.workers, id);
+
+/* ---------- business calculations ---------- */
+const balance = (d, lot) => sum(d.moves.filter(m => m.lot === lot), m => m.g);
+const live = d => d.prod.filter(p => !p.void);
+function material(d, job) {
+  const mv = d.moves.filter(m => m.job === job);
+  const issued = -sum(mv.filter(m => m.type === 'issue'), m => m.g), returned = sum(mv.filter(m => m.type === 'return'), m => m.g);
+  const meters = sum(live(d).filter(p => p.job === job), p => p.mm);
+  const out = { issued, returned, meters, rules: null };
+  const r = d.rules;
+  if (r.approved) {
+    out.consumed = Math.round(meters * r.gramsPerM / 1000);
+    out.difference = issued - returned - out.consumed;
+    out.allowance = Math.round((r.wasteBase === 'issued' ? issued : out.consumed) * r.wastePct / 10000);
+    out.unexplained = out.difference - out.allowance;
+    out.rules = { wasteBase: r.wasteBase, wastePct: r.wastePct, gramsPerM: r.gramsPerM };
+  }
+  return out;
+}
+/* The most specific approved rate wins: newest date within one rule; a tie between different rules blocks payment. */
+function rateFor(d, p) {
+  const job = by(d.jobs, p.job);
+  const match = d.rates.filter(r => r.approved && r.from <= p.date && (!r.worker || r.worker === p.worker) && (!r.loom || r.loom === p.loom) && (!r.job || r.job === p.job) && (!r.fabric || r.fabric.toLowerCase() === job.fabric.toLowerCase()));
+  if (!match.length) fail(`No approved rate for ${p.date}, loom entry #${p.id}.`);
+  const weight = r => ['worker', 'loom', 'job', 'fabric'].filter(k => r[k]).length;
+  const scope = r => [r.worker, r.loom, r.job, r.fabric.toLowerCase()].join('|');
+  match.sort((a, b) => weight(b) - weight(a) || (scope(a) === scope(b) ? b.from.localeCompare(a.from) || b.id - a.id : 0));
+  if (match.some(r => weight(r) === weight(match[0]) && scope(r) !== scope(match[0]))) fail(`Two different rates match entry #${p.id}. Make one rule more specific.`);
+  return match[0];
+}
+const paidEntries = d => new Set(d.wages.filter(w => w.status !== 'Cancelled').flatMap(w => w.lines.map(l => l.prod)));
+
+/* ---------- actions ---------- */
+function addProduction(d, v) {
+  validDate(v.date);
+  const loom = by(d.looms, v.loom) || fail('Choose a loom.'), job = by(d.jobs, v.job) || fail('Choose a job.'), worker = by(d.workers, v.worker) || fail('Choose a worker.');
+  if (['Completed', 'Settled', 'Cancelled', 'Draft'].includes(job.status)) fail(`Job ${job.no} is ${job.status}. Production is not allowed.`);
+  let mm, start = null, end = null;
+  if (v.start || v.end) {
+    start = scaled(v.start, 3, 'Start reading', { zero: true }); end = scaled(v.end, 3, 'End reading');
+    mm = end - start; if (mm <= 0) fail('End reading must be larger than start reading.');
+    if (v.meters && scaled(v.meters, 3, 'Meters') !== mm) fail('Meters do not match the readings.');
+  } else mm = scaled(v.meters, 3, 'Meters');
+  const rej = v.rejected ? scaled(v.rejected, 3, 'Rejected', { zero: true }) : 0;
+  if (rej > mm) fail('Rejected meters cannot exceed produced meters.');
+  if (live(d).some(p => p.date === v.date && p.shift === v.shift && p.loom === loom.id && p.job === job.id && p.worker === worker.id)) fail(`Duplicate: loom ${loom.no} already has this entry for this date, shift, job and worker.`);
+  d.prod.push({ id: uid(d, 'prod'), date: v.date, shift: v.shift, loom: loom.id, job: job.id, worker: worker.id, mm, rej, start, end, void: '' });
+  if (job.status !== 'In Production') job.status = 'In Production';
+}
+function move(d, v) {
+  validDate(v.date);
+  const lot = by(d.lots, v.lot) || fail('Choose a lot.');
+  let g = v.type === 'adjust' ? scaled(String(v.kg).replace(/^-/, ''), 3, 'Weight') * (String(v.kg).startsWith('-') ? -1 : 1) : scaled(v.kg, 3, 'Weight');
+  let job = null;
+  if (v.type === 'issue' || v.type === 'return') {
+    job = by(d.jobs, v.job) || fail('Choose a job for issue or return.');
+    if (['Draft', 'Settled', 'Cancelled'].includes(job.status)) fail(`Job ${job.no} is ${job.status}.`);
+    if (lot.owner === 'customer' && lot.party !== job.party) fail('Customer-owned yarn can only be used on that customer\'s jobs.');
+  }
+  if (v.type === 'issue') g = -g;
+  if (v.type === 'return') {
+    const out = -sum(d.moves.filter(m => m.lot === lot.id && m.job === job.id), m => m.g);
+    if (g > out) fail(`Return exceeds what is still issued (${kg(out)}).`);
+  }
+  if (v.type === 'adjust' && !v.note.trim()) fail('An adjustment needs a reason.');
+  if (v.ref && d.moves.some(m => m.ref === v.ref.trim() && m.lot === lot.id && m.type === v.type)) fail('This slip number is already recorded for this lot.');
+  if (balance(d, lot.id) + g < 0) fail(`Not enough stock. Available: ${kg(balance(d, lot.id))}.`);
+  d.moves.push({ id: uid(d, 'moves'), date: v.date, lot: lot.id, type: v.type, g, job: job && job.id, ref: (v.ref || '').trim(), note: (v.note || '').trim() });
+  if (job && v.type === 'issue' && job.status === 'Approved') job.status = 'Material Issued';
+  return `${v.type} ${kg(Math.abs(g))} lot ${lot.code}`;
+}
+
+/* ---------- views ---------- */
+const FLOW = { Draft: ['Approved', 'Cancelled'], Approved: ['Cancelled'], 'Material Issued': ['Under Reconciliation'], 'In Production': ['Partially Completed', 'Completed'], 'Partially Completed': ['In Production', 'Completed'], Completed: ['Under Reconciliation'], 'Under Reconciliation': [] };
+const VIEWS = {
+  Dashboard() {
+    const now = today(), todays = live(db).filter(p => p.date === now);
+    const unpaid = sum(db.wages.filter(w => w.status === 'Approved'), w => w.total);
+    const card = (l, v) => h('div', { class: 'card' }, h('h2', {}, t(l)), h('div', { class: 'big' }, v));
+    const group = (key, label) => [...new Set(todays.map(p => p[key]))].map(id => [label(id), mtr(sum(todays.filter(p => p[key] === id), p => p.mm))]);
+    const low = db.lots.filter(l => balance(db, l.id) <= l.reorder);
+    const alerts = db.jobs.filter(j => ['Completed', 'Under Reconciliation'].includes(j.status) && (material(db, j.id).unexplained || 0) > 0);
+    return [h('div', { class: 'cards' },
+      card('Today\'s production', mtr(sum(todays, p => p.mm))), card('Running looms', db.looms.filter(l => l.status === 'running').length), card('Stopped looms', db.looms.filter(l => l.status !== 'running').length),
+      card('Yarn stock', kg(sum(db.moves, m => m.g))), card('Low stock lots', low.length), card('Unpaid wages', rs(unpaid))),
+      alerts.length ? h('section', { class: 'card note' }, h('h2', {}, 'Material reconciliation difference requires review'), alerts.map(j => h('p', {}, `${j.no}: ${kg(material(db, j.id).unexplained)}`))) : null,
+      low.length ? table('Low stock', ['Lot', 'Balance'], low.map(l => [l.code, kg(balance(db, l.id))])) : null,
+      table('Today by loom', ['Loom', 'Meters'], group('loom', loomName)), table('Today by worker', ['Worker', 'Meters'], group('worker', workerName)),
+      table('Recent activity', ['Date', 'Action'], db.audit.slice(-8).reverse().map(a => [new Date(a.at).toLocaleString('en-PK'), a.action]))];
+  },
+  Parties() {
+    return [form('Add party', [field('name', 'Name'), field('phone', 'Phone', { required: false }), field('type', 'Type', { options: ['Customer', 'Supplier', 'Job worker', 'Fabric buyer', 'Other'].map(x => [x, x]) }), field('address', 'Address', { required: false }), field('terms', 'Payment terms', { required: false })],
+      v => commit('Party added', d => { const n = v.name.trim(); if (!n) fail('Name is required.'); if (d.parties.some(p => p.name.toLowerCase() === n.toLowerCase())) fail('A party with this name already exists.'); d.parties.push({ id: uid(d, 'parties'), ...v, name: n, active: true }); return n; })),
+      table('Parties', ['Name', 'Type', 'Phone', 'Address', 'Status', ''], db.parties.map(p => [p.name, p.type, p.phone, p.address, p.active ? 'Active' : 'Inactive', act(p.active ? 'Deactivate' : 'Activate', () => commit('Party status changed', d => { by(d.parties, p.id).active = !p.active; return p.name; }))]))];
+  },
+  'Yarn stock'() {
+    const parties = db.parties.filter(p => p.active);
+    return [form('New yarn lot', [field('code', 'Lot'), field('yarn', 'Yarn type'), field('count', 'Count'), field('party', 'Supplier or owner', { options: options(parties, p => p.name, '—'), required: false }), field('owner', 'Yarn owned by', { options: [['mill', 'Our mill'], ['customer', 'Customer']] }), field('location', 'Location', { required: false }), field('reorder', 'Reorder at (kg)', { type: 'number', value: '0' })],
+      v => commit('Yarn lot created', d => { const code = v.code.trim(); if (!code || d.lots.some(l => l.code.toLowerCase() === code.toLowerCase())) fail('Lot code is empty or already used.'); if (v.owner === 'customer' && !v.party) fail('Choose the customer who owns this yarn.'); d.lots.push({ id: uid(d, 'lots'), ...v, code, party: Number(v.party) || null, reorder: scaled(v.reorder, 3, 'Reorder level', { zero: true }) }); return code; })),
+      form('Stock movement', [field('type', 'Type', { options: [['receipt', 'Receipt'], ['issue', 'Issue to job'], ['return', 'Return from job'], ['adjust', 'Adjustment (+ or -)']] }), field('date', 'Date', { type: 'date', value: today() }), field('lot', 'Lot', { options: options(db.lots, l => `${l.code} (${kg(balance(db, l.id))})`) }), field('job', 'Job', { options: options(db.jobs, j => j.no, '—'), required: false }), field('kg', 'Weight (kg)'), field('ref', 'Slip number', { required: false }), field('note', 'Reason', { required: false })],
+        v => commit('Stock movement', d => move(d, v))),
+      table('Lots', ['Lot', 'Type', 'Owner', 'Location', 'Balance'], db.lots.map(l => [l.code, `${l.yarn} ${l.count}`, l.owner === 'mill' ? 'Mill' : nameOf(db.parties, l.party), l.location, kg(balance(db, l.id))])),
+      table('Stock ledger', ['Date', 'Lot', 'Type', 'Job', 'Weight (kg)', 'Reason'], db.moves.slice().reverse().map(m => [m.date, nameOf(db.lots, m.lot, x => x.code), m.type, m.job ? jobName(m.job) : '—', dec(m.g, 3, 3), [m.ref, m.note].filter(Boolean).join(' · ')]))];
+  },
+  Looms() {
+    return [form('Add looms (one or a range)', [field('first', 'First loom number', { type: 'number' }), field('last', 'Last loom number', { type: 'number', required: false }), field('hall', 'Hall'), field('group', 'Group', { required: false })],
+      v => commit('Looms added', d => { const a = scaled(v.first, 0, 'First number'), b = v.last ? scaled(v.last, 0, 'Last number') : a; if (b < a || b - a >= 500) fail('Enter a valid range of up to 500 looms.'); for (let no = a; no <= b; no++) { if (d.looms.some(l => l.no === no)) fail(`Loom ${no} already exists.`); d.looms.push({ id: uid(d, 'looms'), no, hall: v.hall.trim(), group: v.group.trim(), status: 'stopped' }); } return `${a}-${b}`; })),
+      h('section', { class: 'card' }, h('h2', {}, 'Loom floor board (press a loom to change status)'),
+        db.looms.length ? h('div', { class: 'floor' }, db.looms.slice().sort((a, b) => a.no - b.no).map(l => {
+          const todays = live(db).filter(p => p.loom === l.id && p.date === today()), last = todays.at(-1);
+          return h('button', { class: 'loom ' + l.status, onclick: () => commit('Loom status changed', d => { const x = by(d.looms, l.id); x.status = { stopped: 'running', running: 'maintenance', maintenance: 'stopped' }[x.status]; return `Loom ${x.no}: ${x.status}`; }) },
+            h('b', {}, `Loom ${l.no}`), h('div', {}, l.status), h('div', { class: 'muted' }, l.hall), h('div', {}, mtr(sum(todays, p => p.mm))), last ? h('div', { class: 'muted' }, `${jobName(last.job)} · ${workerName(last.worker)}`) : null);
+        })) : h('p', { class: 'muted' }, 'Add your looms above.'))];
+  },
+  Workers() {
+    return [form('Add worker', [field('name', 'Name'), field('category', 'Category', { required: false })], v => commit('Worker added', d => { const n = v.name.trim(); if (!n) fail('Name is required.'); d.workers.push({ id: uid(d, 'workers'), name: n, category: v.category }); return n; })),
+      table('Workers', ['Name', 'Category'], db.workers.map(w => [w.name, w.category]))];
+  },
+  Jobs() {
+    return [form('New job', [field('party', 'Party', { options: options(db.parties.filter(p => p.active), p => p.name) }), field('fabric', 'Fabric'), field('planned', 'Planned meters', { type: 'number' })],
+      v => commit('Job created', d => { by(d.parties, v.party) || fail('Add a party first.'); const no = 'JOB-' + String(uid(d, 'jobNo')).padStart(4, '0'); if (!v.fabric.trim()) fail('Fabric is required.'); d.jobs.push({ id: uid(d, 'jobs'), no, party: Number(v.party), fabric: v.fabric.trim(), planned: scaled(v.planned, 3, 'Planned meters'), status: 'Draft' }); return no; })),
+      table('Jobs', ['Job', 'Party', 'Fabric', 'Planned meters', 'Meters', 'Status', ''], db.jobs.map(j => [j.no, nameOf(db.parties, j.party), j.fabric, mtr(j.planned), mtr(material(db, j.id).meters), j.status,
+        h('div', { class: 'row' }, (FLOW[j.status] || []).map(next => act(next, () => commit('Job status changed', d => { const x = by(d.jobs, j.id); if (!(FLOW[x.status] || []).includes(next)) fail('This change is no longer allowed.'); x.status = next; return `${x.no}: ${next}`; }))))]))];
+  },
+  Production() {
+    const jobs = db.jobs.filter(j => ['Approved', 'Material Issued', 'In Production', 'Partially Completed'].includes(j.status));
+    const common = () => [field('date', 'Date', { type: 'date', value: today() }), field('shift', 'Shift', { options: ['Day', 'Night'].map(x => [x, x]) }), field('job', 'Job', { options: options(jobs, j => `${j.no} ${j.fabric}`) })];
+    const looms = db.looms.slice().sort((a, b) => a.no - b.no);
+    const bulk = h('form', { onsubmit: e => {
+      e.preventDefault();
+      const f = e.target, head = Object.fromEntries(['date', 'shift', 'job'].map(n => [n, f.elements[n].value]));
+      const rows = [...f.querySelectorAll('tbody tr')].map(r => ({ ...head, loom: r.dataset.loom, worker: r.querySelector('select').value, meters: r.querySelector('[data-m]').value.trim(), rejected: r.querySelector('[data-r]').value.trim() })).filter(r => r.meters || r.rejected);
+      commit('Bulk production saved', d => { if (!rows.length) fail('Enter meters for at least one loom.'); rows.forEach(r => addProduction(d, r)); return `${rows.length} entries`; });
+    } }, h('div', { class: 'form' }, common()),
+      h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Loom', 'Worker', 'Meters', 'Rejected'].map(x => h('th', {}, t(x))))),
+        h('tbody', {}, looms.map(l => h('tr', { 'data-loom': l.id }, h('td', {}, `Loom ${l.no}`), h('td', {}, h('select', { 'aria-label': `Worker, loom ${l.no}` }, options(db.workers, w => w.name, '—').map(([v, x]) => h('option', { value: v }, x)))),
+          ['m', 'r'].map(k => h('td', {}, h('input', { [`data-${k}`]: true, inputmode: 'decimal', 'aria-label': `${k === 'm' ? 'Meters' : 'Rejected'}, loom ${l.no}`, onkeydown: e => { if (e.key !== 'Enter') return; e.preventDefault(); const next = e.target.closest('tr').nextElementSibling; if (next) next.querySelector(`[data-${k}]`).focus(); } })))))))),
+      h('p', { class: 'muted' }, 'Enter moves to the next loom. All rows are saved together, or none.'), h('button', { class: 'pri' }, t('Save')));
+    return [form('One entry', [...common(), field('loom', 'Loom', { options: options(db.looms, l => 'Loom ' + l.no) }), field('worker', 'Worker', { options: options(db.workers, w => w.name) }), field('start', 'Start reading', { required: false }), field('end', 'End reading', { required: false }), field('meters', 'Meters', { required: false }), field('rejected', 'Rejected', { required: false })], v => commit('Production recorded', d => addProduction(d, v))),
+      h('details', { class: 'card' }, h('summary', {}, 'Bulk entry grid'), looms.length ? bulk : h('p', {}, 'Add looms first.')),
+      table('Entries', ['Date', 'Shift', 'Loom', 'Job', 'Worker', 'Meters', 'Rejected', 'Accepted', ''], db.prod.slice().reverse().map(p => [p.date, p.shift, loomName(p.loom), jobName(p.job), workerName(p.worker), mtr(p.mm), mtr(p.rej), mtr(p.mm - p.rej),
+        p.void ? h('span', { class: 'bad' }, 'Cancelled: ' + p.void) : act('Cancel', () => { const reason = ask('Cancel this entry?'); if (reason) commit('Production cancelled', d => { if (paidEntries(d).has(p.id)) fail('This entry is in a wage statement. Cancel the statement first.'); if (['Settled', 'Cancelled'].includes(by(d.jobs, p.job).status)) fail('The job is closed.'); by(d.prod, p.id).void = reason; return `#${p.id}: ${reason}`; }); })]))];
+  },
+  Wages() {
+    const statements = db.wages.slice().reverse();
+    return [db.rules.payBasis ? null : h('p', { class: 'card note' }, 'Choose and confirm the payable meters basis in Settings before making wage statements.'),
+      form('New rate (leave a condition empty to apply to all)', [field('rate', 'Rate (Rs per meter)'), field('from', 'From', { type: 'date', value: today() }), field('worker', 'Worker', { options: options(db.workers, w => w.name, 'All'), required: false }), field('loom', 'Loom', { options: options(db.looms, l => 'Loom ' + l.no, 'All'), required: false }), field('job', 'Job', { options: options(db.jobs, j => j.no, 'All'), required: false }), field('fabric', 'Fabric', { required: false })],
+        v => commit('Wage rate drafted', d => { d.rates.push({ id: uid(d, 'rates'), paisa: scaled(v.rate, 2, 'Rate'), from: v.from, worker: Number(v.worker) || 0, loom: Number(v.loom) || 0, job: Number(v.job) || 0, fabric: v.fabric.trim(), approved: false }); })),
+      table('Rates', ['Rate', 'From', 'Worker', 'Loom', 'Job', 'Fabric', 'Status'], db.rates.map(r => [rs(r.paisa), r.from, r.worker ? workerName(r.worker) : 'All', r.loom ? loomName(r.loom) : 'All', r.job ? jobName(r.job) : 'All', r.fabric || 'All', r.approved ? 'Approved' : act('Approve', () => commit('Wage rate approved', d => { by(d.rates, r.id).approved = true; return rs(r.paisa); }))])),
+      form('Wage statement', [field('worker', 'Worker', { options: options(db.workers, w => w.name) }), field('from', 'From', { type: 'date', value: today() }), field('to', 'To', { type: 'date', value: today() }), field('kind', 'Adjustment type', { options: [['deduction', 'Deduction'], ['bonus', 'Bonus']] }), field('adj', 'Adjustment (Rs)', { value: '0' }), field('note', 'Reason', { required: false })],
+        v => commit('Wage statement drafted', d => {
+          const basis = d.rules.payBasis || fail('Choose the payable basis in Settings first.');
+          by(d.workers, v.worker) || fail('Choose a worker.');
+          if (v.from > v.to) fail('"From" is after "To".');
+          const used = paidEntries(d);
+          const list = live(d).filter(p => p.worker === Number(v.worker) && p.date >= v.from && p.date <= v.to && !used.has(p.id));
+          if (!list.length) fail('No unpaid production for this worker and period.');
+          const lines = list.map(p => { const r = rateFor(d, p), mm = basis === 'gross' ? p.mm : p.mm - p.rej; return { prod: p.id, date: p.date, mm, paisa: r.paisa, rateFrom: r.from, amount: Math.round(mm * r.paisa / 1000) }; });
+          const gross = sum(lines, l => l.amount), adj = scaled(v.adj, 2, 'Adjustment', { zero: true }) * (v.kind === 'bonus' ? 1 : -1);
+          if (adj && !v.note.trim()) fail('An adjustment needs a reason.');
+          if (gross + adj < 0) fail('The deduction is larger than the wage.');
+          d.wages.push({ id: uid(d, 'wages'), worker: Number(v.worker), from: v.from, to: v.to, basis, lines, gross, adj, note: v.note.trim(), total: gross + adj, status: 'Draft' });
+        })),
+      table('Wage statements', ['Worker', 'From', 'Meters', 'Amount', 'Balance', 'Status', ''], statements.map(w => {
+        const set = (label, status) => act(label, () => commit('Wage statement ' + status.toLowerCase(), d => { const x = by(d.wages, w.id); x.status = status; return `#${w.id} ${rs(x.total)}`; }));
+        const rates = [...new Set(w.lines.map(l => rs(l.paisa)))].join(', ');
+        return [workerName(w.worker), `${w.from} – ${w.to}`, `${mtr(sum(w.lines, l => l.mm))} (${w.basis}) × ${rates}`, `${rs(w.gross)} ${w.adj ? (w.adj > 0 ? '+ ' : '− ') + rs(Math.abs(w.adj)) + ' ' + w.note : ''}`, rs(w.total), w.status,
+          h('div', { class: 'row' }, w.status === 'Draft' ? [set('Approve', 'Approved'), set('Cancel', 'Cancelled')] : w.status === 'Approved' ? [set('Mark paid', 'Paid'), set('Cancel', 'Cancelled')] : null)];
+      }))];
+  },
+  Reconciliation() {
+    const basis = r => `${r.wastePct / 100}% of ${r.wasteBase} yarn, ${r.gramsPerM} g per meter`;
+    return [db.rules.approved ? h('p', { class: 'card note' }, 'Approved rule: ' + basis(db.rules) + '. Meters include rejected fabric.') : h('p', { class: 'card note' }, 'No approved wastage rule. Only recorded quantities are shown and no job can be settled.'),
+      table('Open and settled jobs', ['Job', 'Issued', 'Returned', 'Meters', 'Consumed', 'Difference', 'Allowance', 'Unexplained', ''], db.jobs.map(j => {
+        const saved = db.recons.find(r => r.job === j.id), m = saved || material(db, j.id), show = x => x === undefined ? '—' : kg(x);
+        return [j.no, kg(m.issued), kg(m.returned), mtr(m.meters), show(m.consumed), show(m.difference), show(m.allowance), show(m.unexplained),
+          saved ? 'Settled: ' + basis(saved.rules) : j.status === 'Under Reconciliation' && db.rules.approved ? act('Settle', () => { const note = ask(`Settle ${j.no}? The figures are stored permanently.`); if (note) commit('Job reconciled', d => { const x = by(d.jobs, j.id); if (x.status !== 'Under Reconciliation' || !d.rules.approved) fail('The job or rule changed. Check again.'); d.recons.push({ job: j.id, note, ...material(d, j.id) }); x.status = 'Settled'; return `${x.no}: ${note}`; }); }) : j.status];
+      }))];
+  },
+  Reports() {
+    const f = VIEWS.filter || (VIEWS.filter = { from: today().slice(0, 8) + '01', to: today() });
+    const list = live(db).filter(p => p.date >= f.from && p.date <= f.to);
+    const group = (title, key, label) => table(title, [title.split(' ').pop(), 'Meters', 'Rejected', 'Accepted'], [...new Set(list.map(p => p[key]))].map(id => { const x = list.filter(p => p[key] === id), a = sum(x, p => p.mm), r = sum(x, p => p.rej); return [label(id), mtr(a), mtr(r), mtr(a - r)]; }));
+    const csv = () => {
+      const cell = v => { let s = String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+      download('production.csv', '\ufeff' + [['Date', 'Shift', 'Loom', 'Job', 'Worker', 'Meters', 'Rejected'], ...list.map(p => [p.date, p.shift, by(db.looms, p.loom).no, jobName(p.job), workerName(p.worker), p.mm / 1000, p.rej / 1000])].map(r => r.map(cell).join(',')).join('\r\n'), 'text/csv');
+    };
+    return [form('Period', [field('from', 'From', { type: 'date', value: f.from }), field('to', 'To', { type: 'date', value: f.to })], v => { VIEWS.filter = v; render(); }, 'Show'),
+      h('div', { class: 'row card' }, `Total: ${mtr(sum(list, p => p.mm))}`, act('Export CSV', csv), act('Print', () => print())),
+      group('By loom', 'loom', loomName), group('By worker', 'worker', workerName), group('By job', 'job', jobName),
+      table('Yarn balances', ['Lot', 'Balance'], db.lots.map(l => [l.code, kg(balance(db, l.id))]))];
+  },
+  Settings() {
+    const r = db.rules;
+    const file = h('input', { type: 'file', accept: '.json', 'aria-label': 'Restore backup file', onchange: async e => {
+      try {
+        const data = JSON.parse(await e.target.files[0].text());
+        if (!isData(data)) throw new Error();
+        if (confirm('Replace ALL current data with this backup?')) { storageProblem = ''; localStorage.setItem(KEY, JSON.stringify(data)); db = data; render(); say('Restored'); }
+      } catch { say('This is not a valid LoomBook backup. Nothing was changed.'); }
+    } });
+    return [form('Factory', [field('company', 'Name', { value: db.company })], v => commit('Factory name changed', d => { d.company = v.company.trim(); return d.company; })),
+      form('Business rules: confirm these with the factory first', [
+        field('payBasis', 'Wages are paid on', { options: [['', 'Not decided'], ['gross', 'All produced meters'], ['accepted', 'Accepted meters only']], value: r.payBasis, required: false }),
+        field('wasteBase', 'Wastage percentage of', { options: [['', 'Not decided'], ['consumed', 'Consumed yarn'], ['issued', 'Issued yarn']], value: r.wasteBase, required: false }),
+        field('wastePct', 'Wastage %', { value: r.wastePct === '' ? '' : r.wastePct / 100, required: false }),
+        field('gramsPerM', 'Yarn used per meter (grams)', { value: r.gramsPerM, required: false }),
+        field('approved', 'Wastage rule approved by owner?', { options: [['', 'No'], ['yes', 'Yes']], value: r.approved ? 'yes' : '' })],
+        v => commit('Business rules changed', d => {
+          const next = { payBasis: v.payBasis, wasteBase: v.wasteBase, wastePct: v.wastePct === '' ? '' : scaled(v.wastePct, 2, 'Wastage %', { zero: true }), gramsPerM: v.gramsPerM === '' ? '' : scaled(v.gramsPerM, 0, 'Grams per meter'), approved: v.approved === 'yes' };
+          if (next.approved && (!next.wasteBase || next.wastePct === '' || next.gramsPerM === '')) fail('Fill base, percentage and grams per meter before approving.');
+          d.rules = next; return JSON.stringify(next);
+        })),
+      h('section', { class: 'card' }, h('h2', {}, 'Backup and data'),
+        h('p', {}, 'Data is stored only in this browser. Clearing browser data deletes it, so download a backup every day.'),
+        h('div', { class: 'row' }, act('Download backup', () => download(`loombook-backup-${today()}.json`, JSON.stringify(db), 'application/json')), h('label', {}, 'Restore backup', file),
+          act('Load sample data', loadSample), act('Erase all data', () => { if (prompt('Type ERASE to delete all data') === 'ERASE') { try { localStorage.removeItem(KEY); storageProblem = ''; db = empty(); render(); } catch { say('Could not erase.'); } } })))];
+  },
+  'Audit log'() { return [table('Audit log', ['Date', 'Action', 'Details'], db.audit.slice().reverse().map(a => [new Date(a.at).toLocaleString('en-PK'), a.action, a.detail]))]; }
+};
+
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  h('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function loadSample() {
+  if (db.parties.length || db.looms.length) return say('Sample data can only be loaded into an empty system.');
+  commit('Sample data loaded', d => {
+    d.demo = true;
+    d.parties.push({ id: uid(d, 'parties'), name: 'Sample Customer', type: 'Customer', phone: '', address: '', active: true });
+    d.lots.push({ id: uid(d, 'lots'), code: 'SAMPLE-LOT', yarn: 'Cotton', count: '30', party: null, owner: 'mill', location: 'Store', reorder: 100000 });
+    for (let no = 1; no <= 12; no++) d.looms.push({ id: uid(d, 'looms'), no, hall: 'Hall A', group: '', status: no % 4 ? 'running' : 'stopped' });
+    d.workers.push({ id: uid(d, 'workers'), name: 'Sample Worker', category: '' });
+    d.jobs.push({ id: uid(d, 'jobs'), no: 'JOB-' + String(uid(d, 'jobNo')).padStart(4, '0'), party: 1, fabric: 'Sample grey cloth', planned: 9000000, status: 'Approved' });
+    move(d, { type: 'receipt', date: today(), lot: 1, kg: '2000', ref: '', note: 'sample' });
+    move(d, { type: 'issue', date: today(), lot: 1, job: 1, kg: '1000', ref: '', note: 'sample' });
+    addProduction(d, { date: today(), shift: 'Day', loom: 1, job: 1, worker: 1, meters: '850', rejected: '0' });
+  });
+}
+
+/* ---------- shell ---------- */
+function render() {
+  const name = decodeURIComponent(location.hash.slice(1));
+  const view = Object.hasOwn(VIEWS, name) && name !== 'filter' ? name : 'Dashboard';
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr'; document.documentElement.dataset.theme = theme;
+  document.getElementById('head').replaceChildren(h('strong', {}, db.company || 'LoomBook ERP'),
+    h('div', { class: 'row' }, act(lang === 'en' ? 'اردو' : 'English', () => { lang = lang === 'en' ? 'ur' : 'en'; prefer('lb-lang', lang); render(); }),
+      act(theme === 'light' ? 'Dark' : 'Light', () => { theme = theme === 'light' ? 'dark' : 'light'; prefer('lb-theme', theme); render(); })));
+  document.getElementById('nav').replaceChildren(...Object.keys(VIEWS).filter(k => k !== 'filter').map(k => h('a', { href: '#' + encodeURIComponent(k), 'aria-current': k === view ? 'page' : null }, t(k))));
+  document.getElementById('main').replaceChildren(...[h('h1', {}, t(view)),
+    storageProblem ? h('p', { class: 'card bad' }, storageProblem) : null,
+    db.demo ? h('p', { class: 'card note' }, 'SAMPLE DATA: these figures are not real factory records.') : null,
+    VIEWS[view]()].flat().filter(Boolean));
+}
+addEventListener('hashchange', render);
+addEventListener('storage', e => { if (e.key === KEY) { db = load(); say('Data changed in another tab. Reopen the page to refresh.'); } });
+render();
+</script>
+</body>
+</html>
